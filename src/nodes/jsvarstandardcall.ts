@@ -6,6 +6,7 @@ import { StandardResolversByPropName } from "../standard";
 import { MaybeStandardCall } from "../types/utils";
 import { ArrayType, StringVarType, UniversalVarType } from "../types/ctypes";
 import { CVariable } from "./variable";
+import { CAsUniversalVar } from "./typeconvert";
 
 @CodeTemplate(`
 {#statements}
@@ -15,23 +16,23 @@ import { CVariable } from "./variable";
     switch ({varName}.type) {
     {#if stringTemplate && tempVarName}
             case JS_VAR_STRING:
-                {statements {        }=> {this}}
+                {stringBlockStatements {        }=> {this}}
                 {tempVarName} = {stringTemplate};
                 break;
     {#elseif stringTemplate && !tempVarName}
             case JS_VAR_STRING:
-                {statements {        }=> {this}}
+                {stringBlockStatements {        }=> {this}}
                 {stringTemplate};
                 break;
     {/if}
     {#if arrayTemplate && tempVarName}
             case JS_VAR_ARRAY:
-                {statements {        }=> {this}}
+                {arrayBlockStatements {        }=> {this}}
                 {tempVarName} = {arrayTemplate};
                 break;
     {#elseif arrayTemplate && !tempVarName}
             case JS_VAR_ARRAY:
-                {statements {        }=> {this}}
+                {arrayBlockStatements {        }=> {this}}
                 {arrayTemplate};
                 break;
     {/if}
@@ -55,9 +56,9 @@ import { CVariable } from "./variable";
 export class CJsVarStandardCall extends CTemplateBase {
     jsvar: CExpression = '';
     varName: string = '';
-    statements: CExpression[] = [];
+    arrayBlockStatements: CExpression[] = [];
     arrayTemplate: CExpression = '';
-    stringCodeBlock: IScope = null;
+    stringBlockStatements: CExpression[] = [];
     stringTemplate: CExpression = '';
     propName: string = '';
     topExpressionOfStatement: boolean = false;
@@ -67,10 +68,12 @@ export class CJsVarStandardCall extends CTemplateBase {
         super();
 
         this.topExpressionOfStatement = call.parent.kind === kataw.SyntaxKind.ExpressionStatement;
+        const returnType = scope.root.typeHelper.getCType(call);
         if (!this.topExpressionOfStatement) {
-            this.tempVarName = scope.root.symbolsHelper.addTemp(call, 'tmp');
-            const returnType = scope.root.typeHelper.getCType(call);
-            scope.variables.push(new CVariable(scope, this.tempVarName, returnType));
+            const reservedVarName = scope.root.memoryManager.getReservedTemporaryVarName(call);
+            this.tempVarName = reservedVarName || scope.root.symbolsHelper.addTemp(call, 'tmp');
+            if (!scope.variables.some(v => v.name === this.tempVarName))
+                scope.variables.push(new CVariable(scope, this.tempVarName, returnType));
         }
 
         if (!kataw.isIdentifier(call.expression.member)) {
@@ -86,14 +89,20 @@ export class CJsVarStandardCall extends CTemplateBase {
             const objType = resolver.objectType(scope.root.typeHelper, call);
             if (objType === StringVarType) {
                 const tempScope = { statements: [], variables: scope.variables, root: scope.root, func: scope.func, parent: scope.parent };
-                this.stringTemplate = resolver.createTemplate(this.stringCodeBlock, call);
+                const template = resolver.createTemplate(tempScope, call);
+                this.stringTemplate = !this.topExpressionOfStatement && this.propName === 'concat' && returnType === UniversalVarType
+                    ? new CAsUniversalVar(tempScope, template, StringVarType)
+                    : template;
                 for (let statement of tempScope.statements)
-                    this.statements.push(statement);
+                    this.stringBlockStatements.push(statement);
             } else if (objType instanceof ArrayType) {
                 const tempScope = { statements: [], variables: scope.variables, root: scope.root, func: scope.func, parent: scope.parent };
-                this.arrayTemplate = resolver.createTemplate(tempScope, call);
+                const template = resolver.createTemplate(tempScope, call);
+                this.arrayTemplate = !this.topExpressionOfStatement && this.propName === 'concat' && returnType === UniversalVarType
+                    ? new CAsUniversalVar(tempScope, template, objType)
+                    : template;
                 for (let statement of tempScope.statements)
-                    this.statements.push(statement);
+                    this.arrayBlockStatements.push(statement);
             }
         }
         scope.root.headerFlags.try_catch = true;

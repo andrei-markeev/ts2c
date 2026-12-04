@@ -1,17 +1,20 @@
 import * as kataw from '@andrei-markeev/kataw';
 import { CodeTemplate, CodeTemplateFactory, CTemplateBase } from '../../template';
 import { StandardCallResolver, ITypeExtensionResolver } from '../../standard';
-import { StringVarType, NumberVarType, CType } from '../../types/ctypes';
+import { StringVarType, CType, UniversalVarType } from '../../types/ctypes';
 import { IScope } from '../../program';
 import { CVariable } from '../../nodes/variable';
 import { CExpression } from '../../nodes/expressions';
-import { CElementAccess } from '../../nodes/elementaccess';
+import { CAsString } from '../../nodes/typeconvert';
 import { TypeHelper } from '../../types/typehelper';
 
 @StandardCallResolver('concat')
 class StringConcatResolver implements ITypeExtensionResolver {
     public matchesNode(memberType: CType) {
         return memberType === StringVarType;
+    }
+    public objectType(typeHelper: TypeHelper, call: kataw.CallExpression) {
+        return StringVarType;
     }
     public returnType(typeHelper: TypeHelper, call: kataw.CallExpression) {
         return StringVarType;
@@ -48,24 +51,36 @@ class CStringConcat extends CTemplateBase {
     public topExpressionOfStatement: boolean;
     public tempVarName: string = '';
     public indexVarName: string;
-    public varAccess: CElementAccess = null;
     public concatValues: CConcatValue[] = [];
     public sizes: CGetSize[] = [];
     constructor(scope: IScope, call: kataw.CallExpression) {
         super();
 
-        let propAccess = <kataw.IndexExpression>call.expression;
-        this.varAccess = new CElementAccess(scope, propAccess.member);
+        const propAccess = <kataw.IndexExpression>call.expression;
+        const isUniversalReceiver = scope.root.typeHelper.getCType(propAccess.member) === UniversalVarType;
         this.topExpressionOfStatement = call.parent.kind === kataw.SyntaxKind.ExpressionStatement;
 
         if (!this.topExpressionOfStatement) {
-            this.tempVarName = scope.root.memoryManager.getReservedTemporaryVarName(call);
-            if (!scope.root.memoryManager.variableWasReused(call))
-                scope.variables.push(new CVariable(scope, this.tempVarName, "char *"));
-            let args = call.argumentList.elements.map(a => ({ node: a, template: CodeTemplateFactory.createForNode(scope, a) }));
-            let toConcatenate = [{node: propAccess.member, template: this.varAccess as CExpression}].concat(args);
-            this.sizes = toConcatenate.map(a => new CGetSize(scope, a.node, a.template))
-            this.concatValues = toConcatenate.map(a => new CConcatValue(scope, this.tempVarName, a.node, a.template))
+            if (isUniversalReceiver) {
+                this.tempVarName = scope.root.symbolsHelper.addTemp(call, 'concat_string');
+                scope.variables.push(new CVariable(scope, this.tempVarName, "char *", { initializer: "NULL" }));
+            } else {
+                this.tempVarName = scope.root.memoryManager.getReservedTemporaryVarName(call);
+                if (!scope.root.memoryManager.variableWasReused(call))
+                    scope.variables.push(new CVariable(scope, this.tempVarName, "char *"));
+            }
+            const receiver = isUniversalReceiver
+                ? "((const char *)" + CodeTemplateFactory.templateToString(CodeTemplateFactory.createForNode(scope, propAccess.member)) + ".data)"
+                : new CAsString(scope, propAccess.member, false);
+            const toConcatenate = [{
+                value: receiver,
+                conversion: receiver instanceof CAsString ? receiver : null
+            }].concat(call.argumentList.elements.map(node => {
+                const conversion = new CAsString(scope, node, false);
+                return { value: conversion, conversion };
+            }));
+            this.sizes = toConcatenate.map(a => new CGetSize(a.value));
+            this.concatValues = toConcatenate.map(a => new CConcatValue(scope, this.tempVarName, a.value, a.conversion));
         }
         scope.root.headerFlags.strings = true;
         scope.root.headerFlags.malloc = true;
@@ -74,31 +89,27 @@ class CStringConcat extends CTemplateBase {
 
 }
 
-@CodeTemplate(`
-{#if isNumber}
-    STR_INT16_T_BUFLEN
-{#else}
-    strlen({value})
-{/if}`)
+@CodeTemplate(`strlen({value})`)
 class CGetSize {
-    public isNumber: boolean; 
-    constructor(scope: IScope, valueNode: kataw.ExpressionNode, public value: CExpression) {
-        let type = scope.root.typeHelper.getCType(valueNode);
-        this.isNumber = type == NumberVarType;
-    }
+    constructor(public value: CExpression) { }
 }
 
 @CodeTemplate(`
-{#if isNumber}
-    str_int16_t_cat((char *){tempVarName}, {value});
-{#else}
-    strcat((char *){tempVarName}, {value});
+strcat((char *){tempVarName}, {value});
+{#if freeIfNeeded}
+    if ({needDisposeVarName})
+        free((void *){value});
+{#elseif freeAfterUse}
+    free((void *){value});
 {/if}
 `)
 class CConcatValue {
-    public isNumber: boolean; 
-    constructor(scope: IScope, public tempVarName: string, valueNode: kataw.ExpressionNode, public value: CExpression) {
-        let type = scope.root.typeHelper.getCType(valueNode);
-        this.isNumber = type == NumberVarType;
+    public freeIfNeeded: boolean;
+    public freeAfterUse: boolean;
+    public needDisposeVarName: string;
+    constructor(scope: IScope, public tempVarName: string, public value: CExpression, conversion: CAsString = null) {
+        this.freeIfNeeded = conversion !== null && conversion.isUniversalVar && !conversion.gcVarName;
+        this.freeAfterUse = conversion !== null && (conversion.isNumber || conversion.isArray) && !conversion.gcVarName;
+        this.needDisposeVarName = conversion && conversion.needDisposeVarName;
     }
 }

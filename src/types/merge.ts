@@ -36,10 +36,14 @@ export class TypeMerger {
         else if (type1 === StringVarType && type2 instanceof StructType) {
             if (Object.keys(type2.properties).every(p => p === 'length' || canBeStandardCall(StringVarType, p)))
                 return type1_result;
+            else
+                return { type: UniversalVarType, replaced: true };
         }
         else if (type1 instanceof StructType && type2 === StringVarType) {
             if (Object.keys(type1.properties).every(p => p === 'length' || canBeStandardCall(StringVarType, p)))
                 return type2_result;
+            else
+                return { type: UniversalVarType, replaced: true };
         }
         else if (type1 instanceof ArrayType && type2 instanceof ArrayType) {
             let cap = Math.max(type2.capacity, type1.capacity);

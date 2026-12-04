@@ -109,10 +109,12 @@ export class CAsNumber extends CTemplateBase {
         {tmpVarName} = malloc(STR_INT16_T_BUFLEN);
         assert({tmpVarName} != NULL);
         sprintf({tmpVarName}, "%d", {arg});
-    {#elseif isUniversalVar}
+    {#elseif isUniversalVar && trackResultAllocation}
         {tmpVarName} = js_var_to_str({arg}, &{needDisposeVarName});
         if ({needDisposeVarName})
             ARRAY_PUSH(gc_main, (void *){tmpVarName});
+    {#elseif isUniversalVar}
+        {tmpVarName} = js_var_to_str({arg}, &{needDisposeVarName});
     {#elseif isArray}
         {tmpVarName} = malloc({arrayStrLen});
         assert({tmpVarName} != NULL);
@@ -153,8 +155,10 @@ export class CAsString extends CTemplateBase {
     public arrayStrLen: CAsString_Length;
     public arrayElementCat: CAsString_Concat;
     public needDisposeVarName: string = '';
-    constructor(scope: IScope, node: kataw.SyntaxNode) {
+    public trackResultAllocation: boolean;
+    constructor(scope: IScope, node: kataw.SyntaxNode, trackResultAllocation: boolean = true) {
         super();
+        this.trackResultAllocation = trackResultAllocation;
         const type = scope.root.typeHelper.getCType(node);
         this.arg = CodeTemplateFactory.createForNode(scope, node);
         this.isNumberLiteral = isNumericLiteral(node);
@@ -164,11 +168,11 @@ export class CAsString extends CTemplateBase {
         this.isUniversalVar = type === UniversalVarType;
         this.isArray = type instanceof ArrayType;
         if (this.isNumber || this.isArray || this.isUniversalVar) {
-            this.tmpVarName = scope.root.memoryManager.getReservedTemporaryVarName(node);
+            this.tmpVarName = trackResultAllocation ? scope.root.memoryManager.getReservedTemporaryVarName(node) : null;
             if (this.tmpVarName === null)
                 this.tmpVarName = scope.root.symbolsHelper.addTemp(node, 'tmp_str');
-            scope.variables.push(new CVariable(scope, this.tmpVarName, "char *"));
-            this.gcVarName = scope.root.memoryManager.getGCVariableForNode(node);
+            scope.variables.push(new CVariable(scope, this.tmpVarName, this.isUniversalVar ? "const char *" : "char *"));
+            this.gcVarName = trackResultAllocation ? scope.root.memoryManager.getGCVariableForNode(node) : null;
             if (this.gcVarName)
                 scope.root.headerFlags.gc_iterator = true;
         }

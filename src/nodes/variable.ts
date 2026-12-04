@@ -121,8 +121,38 @@ export class CVariableAllocation extends CTemplateBase {
 }
 
 @CodeTemplate(`
+if ({varName}.type == JS_VAR_ARRAY && {varName}.data != NULL) {
+    free(((struct array_js_var_t *){varName}.data)->data);
+    free({varName}.data);
+} else if ({varName}.type == JS_VAR_DICT && {varName}.data != NULL) {
+    free(((struct dict_js_var_t *){varName}.data)->index->data);
+    free(((struct dict_js_var_t *){varName}.data)->index);
+    free(((struct dict_js_var_t *){varName}.data)->values->data);
+    free(((struct dict_js_var_t *){varName}.data)->values);
+    free({varName}.data);
+} else if ({varName}.type == JS_VAR_STRING)
+    free({varName}.data);
+`)
+class CJsVarPayloadDestructor extends CTemplateBase {
+    constructor(scope: IScope, public varName: string) {
+        super();
+        scope.root.headerFlags.js_var = true;
+        scope.root.headerFlags.js_var_array = true;
+        scope.root.headerFlags.js_var_dict = true;
+    }
+}
+
+/** Releases the outer allocation of an owned js_var string, array, or dictionary. */
+export const jsVarPayloadDisposer = {
+    createDestructor(scope: IScope, varName: string) {
+        return new CJsVarPayloadDestructor(scope, varName);
+    }
+};
+
+@CodeTemplate(`
 {arrayDestructors => for (gc_i = 0; gc_i < ({this} ? {this}->size : 0); gc_i++) free((void*){this}->data[gc_i]);\n}
 {destructors => free({this});\n}
+{customDestructors => {this}\n}
 {#if gcArraysCVarName}
     for (gc_i = 0; gc_i < {gcArraysCVarName}->size; gc_i++) {
         for (gc_j = 0; gc_j < ({gcArraysCVarName}->data[gc_i] ? {gcArraysCVarName}->data[gc_i]->size : 0); gc_j++)
@@ -166,6 +196,7 @@ export class CVariableDestructors extends CTemplateBase {
     public gcDictsVarName: string = null;
     public destructors: string[];
     public arrayDestructors: string[] = [];
+    public customDestructors: CTemplateBase[] = [];
     constructor(scope: IScope, node: kataw.SyntaxNode) {
         super();
         let gcVarNames = scope.root.memoryManager.getGCVariablesForScope(node);
@@ -184,7 +215,9 @@ export class CVariableDestructors extends CTemplateBase {
         this.destructors = [];
         scope.root.memoryManager.getDestructorsForScope(node)
             .forEach(r => {
-                if (r.array) {
+                if (r.disposer) {
+                    this.customDestructors.push(r.disposer.createDestructor(scope, r.varName));
+                } else if (r.array) {
                     this.destructors.push(r.varName + "->data");
                     this.destructors.push(r.varName);
                 } else if (r.arrayWithContents) {

@@ -1,6 +1,6 @@
 import * as kataw from '@andrei-markeev/kataw';
 import { ArrayType, DictType, StringVarType, NumberVarType, UniversalVarType, FuncType, StructType } from './types/ctypes';
-import { StandardCallHelper } from './standard';
+import { IDisposalStrategy, StandardCallHelper } from './standard';
 import { SymbolsHelper } from './symbols';
 import { isPlusOp, isFunction, toPrimitive, findParentFunction, findParentSourceFile, getAllNodesInFunction, isCompoundAssignment, isEqualsExpression, isBinaryExpression, isCall, isFieldAccess, isNumericLiteral, isVariableDeclaration, isFunctionDeclaration, isFieldElementAccess, isFieldPropertyAccess, isPropertyDefinition, isReturnStatement, isFunctionExpression, isStringLiteral, isObjectLiteral, isArrayLiteral, isUnaryExpression, getNodeText, isCallArgument, isMaybeStandardCall, MaybeStandardCall, isPropertyDefinitionList, isIdentifierProperty } from './types/utils';
 import { TypeHelper } from './types/typehelper';
@@ -11,6 +11,7 @@ type VariableScopeInfo = {
     array: boolean;
     arrayWithContents: boolean;
     dict: boolean;
+    disposer?: IDisposalStrategy;
     varName: string;
     scopeId: string;
     used: boolean;
@@ -87,12 +88,16 @@ export class MemoryManager {
                             const arrayWithContents = node.expression.expression.text === 'match'
                                 && this.typeHelper.getCType(node.expression.member) === StringVarType;
 
-                            this.scheduleNodeDisposal(node, { arrayWithContents });
+                            const disposer = this.standardCallHelper.getResultDisposal(node);
+                            this.scheduleNodeDisposal(node, { arrayWithContents, disposer });
                         } else {
                             const call = <kataw.CallExpression>node;
                             const symbol = this.symbolsHelper.getSymbolAtLocation(call.expression);
-                            if (symbol && symbol.resolver && symbol.resolver.needsDisposal(this.typeHelper, call))
-                                this.scheduleNodeDisposal(node);
+                            if (symbol && symbol.resolver && symbol.resolver.needsDisposal(this.typeHelper, call)) {
+                                const disposer = symbol.resolver.getResultDisposal
+                                    && symbol.resolver.getResultDisposal(this.typeHelper, call);
+                                this.scheduleNodeDisposal(node, { disposer });
+                            }
                         }
                     }
                     break;
@@ -173,7 +178,7 @@ export class MemoryManager {
     public getDestructorsForScope(node: kataw.SyntaxNode) {
         let parentDecl = findParentFunction(node);
         let scopeId = parentDecl && parentDecl.start + 1 || "main";
-        let destructors: { varName: string, array: boolean, dict: boolean, string: boolean, arrayWithContents: boolean }[] = [];
+        let destructors: { varName: string, array: boolean, dict: boolean, string: boolean, arrayWithContents: boolean, disposer?: IDisposalStrategy }[] = [];
         if (this.scopes[scopeId]) {
 
             // string match allocates array of strings, and each of those strings should be also disposed
@@ -184,7 +189,8 @@ export class MemoryManager {
                     array: simpleVarScopeInfo.array,
                     dict: simpleVarScopeInfo.dict,
                     string: type == StringVarType,
-                    arrayWithContents: simpleVarScopeInfo.arrayWithContents
+                    arrayWithContents: simpleVarScopeInfo.arrayWithContents,
+                    disposer: simpleVarScopeInfo.disposer
                 });
             }
         }
@@ -217,10 +223,9 @@ export class MemoryManager {
         return null;
     }
 
-    private scheduleNodeDisposal(heapNode: kataw.SyntaxNode, options?: { canReuse?: boolean, subtype?: string, arrayWithContents?: boolean }) {
+    private scheduleNodeDisposal(heapNode: kataw.SyntaxNode, options?: { canReuse?: boolean, subtype?: string, arrayWithContents?: boolean, disposer?: IDisposalStrategy }) {
 
-        options = { canReuse: true, subtype: null, arrayWithContents: false, ...options };
-
+        options = { canReuse: true, subtype: null, arrayWithContents: false, disposer: null, ...options };
         let isTemp = true;
         if (options.canReuse) {
             let existingVariable = this.tryReuseExistingVariable(heapNode);
@@ -455,6 +460,7 @@ export class MemoryManager {
             arrayWithContents: options.arrayWithContents,
             array: !options.arrayWithContents && type && type instanceof ArrayType && type.isDynamicArray || type === UniversalVarType && isArrayLiteral(heapNode),
             dict: type && type instanceof DictType || type === UniversalVarType && isObjectLiteral(heapNode),
+            disposer: options.disposer,
             varName,
             scopeId: foundScopes.join("_"),
             used: !isTemp

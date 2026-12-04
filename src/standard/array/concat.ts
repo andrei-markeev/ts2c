@@ -1,22 +1,31 @@
 import * as kataw from '@andrei-markeev/kataw';
 import { CodeTemplate, CodeTemplateFactory, CTemplateBase } from '../../template';
 import { StandardCallResolver, ITypeExtensionResolver } from '../../standard';
-import { ArrayType, CType, NumberVarType } from '../../types/ctypes';
+import { ArrayType, CType, NumberVarType, PointerVarType, UniversalVarType } from '../../types/ctypes';
 import { IScope } from '../../program';
-import { CVariable } from '../../nodes/variable';
+import { CVariable, jsVarPayloadDisposer } from '../../nodes/variable';
 import { CExpression } from '../../nodes/expressions';
-import { CElementAccess } from '../../nodes/elementaccess';
+import { CArrayAccess, CSimpleElementAccess } from '../../nodes/elementaccess';
+import { CAsUniversalVar } from '../../nodes/typeconvert';
 import { TypeHelper } from '../../types/typehelper';
+import { MaybeStandardCall } from '../../types/utils';
 
 @StandardCallResolver('concat')
 class ArrayConcatResolver implements ITypeExtensionResolver {
     public matchesNode(memberType: CType) {
-        return memberType instanceof ArrayType;
+        return memberType === UniversalVarType || memberType instanceof ArrayType;
+    }
+    public objectType(typeHelper: TypeHelper, call: MaybeStandardCall): CType {
+        return new ArrayType(PointerVarType, 0, false);
     }
     public returnType(typeHelper: TypeHelper, call: kataw.CallExpression) {
         let propAccess = <kataw.IndexExpression>call.expression;
-        let type = <ArrayType>typeHelper.getCType(propAccess.member);
-        return new ArrayType(type.elementType, 0, true);
+        let type = typeHelper.getCType(propAccess.member);
+        return type instanceof ArrayType ? new ArrayType(type.elementType, 0, true)
+            : UniversalVarType;
+    }
+    public getResultDisposal(typeHelper: TypeHelper, call: MaybeStandardCall) {
+        return typeHelper.getCType(call) === UniversalVarType ? jsVarPayloadDisposer : null;
     }
     public createTemplate(scope: IScope, node: kataw.CallExpression) {
         return new CArrayConcat(scope, node);
@@ -50,26 +59,42 @@ class CArrayConcat extends CTemplateBase {
     public topExpressionOfStatement: boolean;
     public tempVarName: string = '';
     public indexVarName: string;
-    public varAccess: CElementAccess = null;
+    public arrayAccess: CArrayAccess = null;
+    public isUniversalReceiver: boolean = false;
     public concatValues: CConcatValue[] = [];
     public sizes: CGetSize[] = [];
     constructor(scope: IScope, call: kataw.CallExpression) {
         super();
         let propAccess = <kataw.IndexExpression>call.expression;
-        this.varAccess = new CElementAccess(scope, propAccess.member);
+        this.arrayAccess = new CArrayAccess(scope, propAccess.member);
+        const type = scope.root.typeHelper.getCType(propAccess.member);
+        this.isUniversalReceiver = type === UniversalVarType;
         this.topExpressionOfStatement = call.parent.kind === kataw.SyntaxKind.ExpressionStatement;
 
         if (!this.topExpressionOfStatement) {
-            this.tempVarName = scope.root.memoryManager.getReservedTemporaryVarName(call);
-            let type = <ArrayType>scope.root.typeHelper.getCType(propAccess.member);
-            if (!scope.root.memoryManager.variableWasReused(call))
-                scope.variables.push(new CVariable(scope, this.tempVarName, new ArrayType(type.elementType, 0, true)));
+            const elementType = type instanceof ArrayType ? type.elementType : UniversalVarType;
+            if (this.isUniversalReceiver) {
+                this.tempVarName = scope.root.symbolsHelper.addTemp(call, 'concat_array');
+                scope.variables.push(new CVariable(scope, this.tempVarName, new ArrayType(elementType, 0, true), { initializer: 'NULL' }));
+            } else {
+                this.tempVarName = scope.root.memoryManager.getReservedTemporaryVarName(call);
+                if (!scope.root.memoryManager.variableWasReused(call))
+                    scope.variables.push(new CVariable(scope, this.tempVarName, new ArrayType(elementType, 0, true)));
+            }
             this.indexVarName = scope.root.symbolsHelper.addIterator(call);
             scope.variables.push(new CVariable(scope, this.indexVarName, NumberVarType));
             let args = call.argumentList.elements.map(a => ({ node: a, template: CodeTemplateFactory.createForNode(scope, a) }));
-            let toConcatenate = [{node: <kataw.ExpressionNode>propAccess.member, template: this.varAccess as CExpression}].concat(args);
-            this.sizes = toConcatenate.map(a => new CGetSize(scope, a.node, a.template))
-            this.concatValues = toConcatenate.map(a => new CConcatValue(scope, this.tempVarName, a.node, a.template, this.indexVarName))
+            let toConcatenate = [{node: propAccess.member, template: this.arrayAccess as CExpression}].concat(args);
+            this.sizes = toConcatenate.map(a => new CGetSize(scope, a.node, a.template, this.isUniversalReceiver && a.node === propAccess.member));
+            this.concatValues = toConcatenate.map(a => new CConcatValue(
+                scope,
+                this.tempVarName,
+                elementType,
+                a.node,
+                a.template,
+                this.indexVarName,
+                this.isUniversalReceiver && a.node === propAccess.member
+            ));
         }
         scope.root.headerFlags.array = true;
     }
@@ -86,36 +111,55 @@ class CArrayConcat extends CTemplateBase {
 {/if}`)
 class CGetSize {
     public staticArraySize: number;
-    public isArray: boolean; 
-    constructor(scope: IScope, valueNode: kataw.ExpressionNode, public value: CExpression) {
+    public isArray: boolean;
+    constructor(scope: IScope, valueNode: kataw.ExpressionNode, public value: CExpression, isUniversalArray: boolean = false) {
         let type = scope.root.typeHelper.getCType(valueNode);
-        this.isArray = type instanceof ArrayType;
-        this.staticArraySize = type instanceof ArrayType && type.capacity;
+        this.isArray = isUniversalArray || type instanceof ArrayType;
+        this.staticArraySize = type instanceof ArrayType && !type.isDynamicArray && type.capacity;
     }
 }
 
 @CodeTemplate(`
 {#if staticArraySize}
     for ({iteratorVarName} = 0; {iteratorVarName} < {staticArraySize}; {iteratorVarName}++)
-        {varAccess}->data[{indexVarName}++] = {value}[{iteratorVarName}];
+        {arrayAccess}->data[{indexVarName}++] = {arrayElement};
 {#elseif isArray}
     for ({iteratorVarName} = 0; {iteratorVarName} < {value}->size; {iteratorVarName}++)
-        {varAccess}->data[{indexVarName}++] = {value}->data[{iteratorVarName}];
+        {arrayAccess}->data[{indexVarName}++] = {arrayElement};
 {#else}
-    {varAccess}->data[{indexVarName}++] = {value};
+    {arrayAccess}->data[{indexVarName}++] = {scalarValue};
 {/if}
 `)
 class CConcatValue {
     public staticArraySize: number;
-    public isArray: boolean; 
+    public isArray: boolean;
     public iteratorVarName: string;
-    constructor(scope: IScope, public varAccess: string, valueNode: kataw.ExpressionNode, public value: CExpression, public indexVarName: string) {
-        let type = scope.root.typeHelper.getCType(valueNode);
-        this.isArray = type instanceof ArrayType;
-        this.staticArraySize = type instanceof ArrayType && !type.isDynamicArray && type.capacity;
+    public arrayElement: CExpression;
+    public scalarValue: CExpression;
+    constructor(
+        scope: IScope,
+        public arrayAccess: string,
+        destinationElementType: CType,
+        valueNode: kataw.ExpressionNode,
+        public value: CExpression,
+        public indexVarName: string,
+        isUniversalArray: boolean = false
+    ) {
+        const type = scope.root.typeHelper.getCType(valueNode);
+        const arrayType = isUniversalArray ? new ArrayType(UniversalVarType, 0, true) : type instanceof ArrayType ? type : null;
+        this.isArray = arrayType !== null;
+        this.staticArraySize = arrayType && !arrayType.isDynamicArray && arrayType.capacity;
         if (this.isArray) {
             this.iteratorVarName = scope.root.symbolsHelper.addIterator(valueNode);
             scope.variables.push(new CVariable(scope, this.iteratorVarName, NumberVarType));
+            const element = new CSimpleElementAccess(scope, arrayType, value, this.iteratorVarName);
+            this.arrayElement = destinationElementType === UniversalVarType && arrayType.elementType !== UniversalVarType
+                ? new CAsUniversalVar(scope, element, arrayType.elementType)
+                : element;
+        } else {
+            this.scalarValue = destinationElementType === UniversalVarType && type !== UniversalVarType
+                ? new CAsUniversalVar(scope, value, type)
+                : value;
         }
     }
 }

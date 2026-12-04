@@ -6,6 +6,10 @@ import { CTemplateBase } from './template';
 import { getNodeText, MaybeStandardCall } from './types/utils';
 import { SymbolsHelper } from './symbols';
 
+export interface IDisposalStrategy {
+    createDestructor(scope: IScope, varName: string): CTemplateBase;
+}
+
 export interface IResolver<C extends kataw.CallExpression> {
     objectType?(s: TypeHelper, n: C): CType;
     argumentTypes?(s: TypeHelper, n: C): CType[];
@@ -14,6 +18,7 @@ export interface IResolver<C extends kataw.CallExpression> {
     getTempVarName(s: TypeHelper, n: C): string;
     createTemplate(s: IScope, n: C): CTemplateBase;
     getEscapeNode(s: TypeHelper, n: C): kataw.SyntaxNode;
+    getResultDisposal?(s: TypeHelper, n: C): IDisposalStrategy | null;
 }
 
 export interface ITypeExtensionResolver extends IResolver<MaybeStandardCall> {
@@ -108,6 +113,14 @@ export class StandardCallHelper {
                 return resolver.needsDisposal(this.typeHelper, call);
         }
         return false;
+    }
+    public getResultDisposal(call: MaybeStandardCall): IDisposalStrategy | null {
+        const memberType = this.typeHelper.getCType(call.expression.member);
+        for (const resolver of StandardResolversByPropName[call.expression.expression.text]) {
+            if (resolver.matchesNode(memberType))
+                return resolver.getResultDisposal && resolver.getResultDisposal(this.typeHelper, call) || null;
+        }
+        return null;
     }
     public getTempVarName(call: MaybeStandardCall) {
         const memberType = this.typeHelper.getCType(call.expression.member);
