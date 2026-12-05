@@ -18,6 +18,7 @@ static const char * s1;
 static const char * s2;
 static int16_t n;
 static const char * s3;
+static char * tmp_str;
 static char * concatenated_str;
 
 int main(void) {
@@ -31,14 +32,18 @@ int main(void) {
     printf("%d", n);
     printf("%s", s2);
     printf("%s\n", s1);
-    s3 = malloc(strlen(s1)+strlen(" ")+strlen(s2)+strlen("! ")+STR_INT16_T_BUFLEN+strlen(" times") + 1);
+    tmp_str = malloc(STR_INT16_T_BUFLEN);
+    assert(tmp_str != NULL);
+    sprintf(tmp_str, "%d", n);
+    s3 = malloc(strlen(s1)+strlen(" ")+strlen(s2)+strlen("! ")+strlen(tmp_str)+strlen(" times") + 1);
     assert(s3 != NULL);
     ((char *)s3)[0] = '\0';
     strcat((char *)s3, s1);
     strcat((char *)s3, " ");
     strcat((char *)s3, s2);
     strcat((char *)s3, "! ");
-    str_int16_t_cat((char *)s3, n);
+    strcat((char *)s3, tmp_str);
+    free((void *)tmp_str);
     strcat((char *)s3, " times");
     printf("%s\n", s3);
     concatenated_str = malloc(strlen(s2)+strlen(s1) + 1);

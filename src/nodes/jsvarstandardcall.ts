@@ -1,6 +1,6 @@
 import * as kataw from "@andrei-markeev/kataw";
 import { IScope } from "../program";
-import { CodeTemplate, CodeTemplateFactory, CTemplateBase } from "../template";
+import { CodeTemplate, CodeTemplateFactory, CStatementList, CTemplateBase } from "../template";
 import { CExpression } from "./expressions";
 import { StandardResolversByPropName } from "../standard";
 import { MaybeStandardCall } from "../types/utils";
@@ -17,7 +17,7 @@ import { CAsUniversalVar } from "./typeconvert";
     {#if stringTemplate && tempVarName}
             case JS_VAR_STRING:
                 {stringBlockStatements {        }=> {this}}
-                {tempVarName} = {stringTemplate};
+                {stringTemplateAssignment}
                 break;
     {#elseif stringTemplate && !tempVarName}
             case JS_VAR_STRING:
@@ -28,7 +28,7 @@ import { CAsUniversalVar } from "./typeconvert";
     {#if arrayTemplate && tempVarName}
             case JS_VAR_ARRAY:
                 {arrayBlockStatements {        }=> {this}}
-                {tempVarName} = {arrayTemplate};
+                {arrayTemplateAssignment}
                 break;
     {#elseif arrayTemplate && !tempVarName}
             case JS_VAR_ARRAY:
@@ -56,10 +56,12 @@ import { CAsUniversalVar } from "./typeconvert";
 export class CJsVarStandardCall extends CTemplateBase {
     jsvar: CExpression = '';
     varName: string = '';
-    arrayBlockStatements: CExpression[] = [];
+    arrayBlockStatements: CStatementList<CExpression> = new CStatementList<CExpression>();
     arrayTemplate: CExpression = '';
-    stringBlockStatements: CExpression[] = [];
+    arrayTemplateAssignment: string = '';
+    stringBlockStatements: CStatementList<CExpression> = new CStatementList<CExpression>();
     stringTemplate: CExpression = '';
+    stringTemplateAssignment: string = '';
     propName: string = '';
     topExpressionOfStatement: boolean = false;
     tempVarName: string = '';
@@ -69,11 +71,11 @@ export class CJsVarStandardCall extends CTemplateBase {
 
         this.topExpressionOfStatement = call.parent.kind === kataw.SyntaxKind.ExpressionStatement;
         const returnType = scope.root.typeHelper.getCType(call);
+        let tempVarInsertionIndex = -1;
         if (!this.topExpressionOfStatement) {
             const reservedVarName = scope.root.memoryManager.getReservedTemporaryVarName(call);
             this.tempVarName = reservedVarName || scope.root.symbolsHelper.addTemp(call, 'tmp');
-            if (!scope.variables.some(v => v.name === this.tempVarName))
-                scope.variables.push(new CVariable(scope, this.tempVarName, returnType));
+            tempVarInsertionIndex = scope.variables.length;
         }
 
         if (!kataw.isIdentifier(call.expression.member)) {
@@ -88,24 +90,38 @@ export class CJsVarStandardCall extends CTemplateBase {
         for (const resolver of matchingResolvers) {
             const objType = resolver.objectType(scope.root.typeHelper, call);
             if (objType === StringVarType) {
-                const tempScope = { statements: [], variables: scope.variables, root: scope.root, func: scope.func, parent: scope.parent };
+                const tempScope = { statements: new CStatementList<CExpression>(), variables: scope.variables, root: scope.root, func: scope.func, parent: scope.parent };
                 const template = resolver.createTemplate(tempScope, call);
                 this.stringTemplate = !this.topExpressionOfStatement && this.propName === 'concat' && returnType === UniversalVarType
                     ? new CAsUniversalVar(tempScope, template, StringVarType)
                     : template;
+                this.stringTemplateAssignment = this.createResultAssignment(this.stringTemplate);
                 for (let statement of tempScope.statements)
                     this.stringBlockStatements.push(statement);
             } else if (objType instanceof ArrayType) {
-                const tempScope = { statements: [], variables: scope.variables, root: scope.root, func: scope.func, parent: scope.parent };
+                const tempScope = { statements: new CStatementList<CExpression>(), variables: scope.variables, root: scope.root, func: scope.func, parent: scope.parent };
                 const template = resolver.createTemplate(tempScope, call);
                 this.arrayTemplate = !this.topExpressionOfStatement && this.propName === 'concat' && returnType === UniversalVarType
                     ? new CAsUniversalVar(tempScope, template, objType)
                     : template;
+                this.arrayTemplateAssignment = this.createResultAssignment(this.arrayTemplate);
                 for (let statement of tempScope.statements)
                     this.arrayBlockStatements.push(statement);
             }
         }
+        if (!this.topExpressionOfStatement && !scope.variables.some(v => v.name === this.tempVarName))
+            scope.variables.splice(tempVarInsertionIndex, 0, new CVariable(scope, this.tempVarName, returnType));
         scope.root.headerFlags.try_catch = true;
+    }
+
+    private createResultAssignment(template: CExpression) {
+        if (!this.tempVarName)
+            return '';
+
+        const expression = CodeTemplateFactory.templateToString(template);
+        return expression.trim() === this.tempVarName
+            ? ''
+            : `${this.tempVarName} = ${expression};`;
     }
 
 }

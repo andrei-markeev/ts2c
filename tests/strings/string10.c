@@ -252,13 +252,13 @@ struct array_string_t * err_defs;
 
 static struct js_var str1;
 static struct js_var suffix;
-static struct js_var tmp_result_2;
-static struct js_var tmp_array_3;
-static struct array_js_var_t * concat_array_2 = NULL;
-static int16_t n;
-static int16_t i_2;
-static char * concat_string_2 = NULL;
-static const char * tmp_str_2;
+static struct js_var tmp_result;
+static struct js_var tmp_array;
+static struct array_js_var_t * concat_array = NULL;
+static int16_t i;
+static int16_t j;
+static char * concat_string = NULL;
+static const char * tmp_str;
 static uint8_t need_dispose;
 
 int main(void) {
@@ -272,26 +272,26 @@ int main(void) {
     suffix = js_var_from_int16_t(42);
     switch (str1.type) {
         case JS_VAR_STRING:
-            tmp_str_2 = js_var_to_str(suffix, &need_dispose);
-            concat_string_2 = malloc(strlen(((const char *)str1.data))+strlen(" world ")+strlen(tmp_str_2) + 1);
-    assert(concat_string_2 != NULL);
-    ((char *)concat_string_2)[0] = '\0';
-    strcat((char *)concat_string_2, ((const char *)str1.data));
-    strcat((char *)concat_string_2, " world ");
-    strcat((char *)concat_string_2, tmp_str_2);
-    if (need_dispose)
-        free((void *)tmp_str_2);
-            tmp_array_3 = js_var_from_str(concat_string_2);
+            tmp_str = js_var_to_str(suffix, &need_dispose);
+            concat_string = malloc(strlen(((const char *)str1.data))+strlen(" world ")+strlen(tmp_str) + 1);
+            assert(concat_string != NULL);
+            ((char *)concat_string)[0] = '\0';
+            strcat((char *)concat_string, ((const char *)str1.data));
+            strcat((char *)concat_string, " world ");
+            strcat((char *)concat_string, tmp_str);
+            if (need_dispose)
+                free((void *)tmp_str);
+            tmp_array = js_var_from_str(concat_string);
             break;
         case JS_VAR_ARRAY:
-            ARRAY_CREATE(concat_array_2, ((struct array_js_var_t *)str1.data)->size+1+1, 0);
-    concat_array_2->size = concat_array_2->capacity;
-    n = 0;
-    for (i_2 = 0; i_2 < ((struct array_js_var_t *)str1.data)->size; i_2++)
-        concat_array_2->data[n++] = ((struct array_js_var_t *)str1.data)->data[i_2];
-    concat_array_2->data[n++] = js_var_from_str(" world ");
-    concat_array_2->data[n++] = suffix;
-            tmp_array_3 = js_var_from_array(concat_array_2);
+            ARRAY_CREATE(concat_array, ((struct array_js_var_t *)str1.data)->size+1+1, 0);
+            concat_array->size = concat_array->capacity;
+            i = 0;
+            for (j = 0; j < ((struct array_js_var_t *)str1.data)->size; j++)
+                concat_array->data[i++] = ((struct array_js_var_t *)str1.data)->data[j];
+            concat_array->data[i++] = js_var_from_str(" world ");
+            concat_array->data[i++] = suffix;
+            tmp_array = js_var_from_array(concat_array);
             break;
         case JS_VAR_NULL:
             ARRAY_PUSH(err_defs, "TypeError: Cannot read properties of null (reading 'concat')");
@@ -306,13 +306,19 @@ int main(void) {
             THROW(err_defs->size);
             break;
     }
-    tmp_result_2 = tmp_array_3;
-    js_var_log("", tmp_result_2, "\n", FALSE, FALSE);
-    if (tmp_array_3.type == JS_VAR_ARRAY && tmp_array_3.data != NULL) {
-        free(((struct array_js_var_t *)tmp_array_3.data)->data);
-        free(tmp_array_3.data);
-    } else if (tmp_array_3.type == JS_VAR_STRING)
-        free(tmp_array_3.data);
+    tmp_result = tmp_array;
+    js_var_log("", tmp_result, "\n", FALSE, FALSE);
+    if (tmp_array.type == JS_VAR_ARRAY && tmp_array.data != NULL) {
+        free(((struct array_js_var_t *)tmp_array.data)->data);
+        free(tmp_array.data);
+    } else if (tmp_array.type == JS_VAR_DICT && tmp_array.data != NULL) {
+        free(((struct dict_js_var_t *)tmp_array.data)->index->data);
+        free(((struct dict_js_var_t *)tmp_array.data)->index);
+        free(((struct dict_js_var_t *)tmp_array.data)->values->data);
+        free(((struct dict_js_var_t *)tmp_array.data)->values);
+        free(tmp_array.data);
+    } else if (tmp_array.type == JS_VAR_STRING)
+        free(tmp_array.data);
 
     return 0;
 }

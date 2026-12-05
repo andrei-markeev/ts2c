@@ -1,5 +1,5 @@
 import * as kataw from '@andrei-markeev/kataw';
-import { CodeTemplate, CodeTemplateFactory, CTemplateBase } from '../template';
+import { CodeTemplate, CodeTemplateFactory, CStatementList, CTemplateBase } from '../template';
 import { CVariable, CVariableDestructors, CVariableAllocation } from './variable';
 import { IScope, CProgram } from '../program';
 import { FuncType, getTypeText, NumberVarType } from '../types/ctypes';
@@ -53,7 +53,7 @@ export class CFunction extends CTemplateBase implements IScope {
     public parameters: (CVariable | string)[] = [];
     public variables: CVariable[] = [];
     public scopeVarAllocator: CVariableAllocation = null;
-    public statements: CExpression[] = [];
+    public statements: CStatementList<CExpression> = new CStatementList<CExpression>();
     public gcVarNames: string[];
     public destructors: CVariableDestructors | string = '';
 

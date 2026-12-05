@@ -7,6 +7,9 @@ export class CTemplateBase {
     new(scope: IScope, node: INode) { };
     resolve(): string { return "" }
 }
+
+export class CStatementList<T = any> extends Array<T> { }
+
 type CTemplateBaseConstructor = CTemplateBase["new"];
 
 var nodeKindTemplates: { [kind: string]: CTemplateBaseConstructor } = {};
@@ -210,7 +213,7 @@ function replaceArray(data, k, array, statements) {
         let [resolvedElement, elementStatements] = processTemplate(elementTemplate, element);
         statements += elementStatements;
 
-        if (k == 'statements') {
+        if (array instanceof CStatementList) {
             resolvedElement = resolvedElement.replace(/[;\n]+;([\s\r\n])/g, ';$1');
             if (resolvedElement.search(/\n/) > -1) {
                 for (let line of resolvedElement.split('\n')) {

@@ -231,7 +231,6 @@ static struct js_var tmp;
 static int16_t i;
 static int16_t j;
 static struct js_var temp;
-static const char * tmp_2;
 static int16_t k;
 static char * tmp_joined_string;
 static const char * tmp_str;
@@ -289,7 +288,6 @@ int main(void) {
                 if (need_dispose)
                     free((void *)tmp_str);
             }
-            tmp_2 = tmp_joined_string;
             break;
         case JS_VAR_NULL:
             ARRAY_PUSH(err_defs, "TypeError: Cannot read properties of null (reading 'join')");
@@ -304,7 +302,7 @@ int main(void) {
             THROW(err_defs->size);
             break;
     }
-    printf("%s\n", tmp_2);
+    printf("%s\n", tmp_joined_string);
     free(tmp_array->data);
     free(tmp_array);
     free((char *)tmp_joined_string);

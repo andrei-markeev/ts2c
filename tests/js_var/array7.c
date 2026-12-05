@@ -294,36 +294,37 @@ int main(void) {
     switch (arr1.type) {
         case JS_VAR_STRING:
             len = 2;
-    for (m = 0; m < 2; m++) {
-        len += strlen(tmp = js_var_to_str(arr2[m], &need_dispose));
-        if (need_dispose)
-            free((void *)tmp);
-    }        tmp_str = malloc(len);
-    assert(tmp_str != NULL);
-    tmp_str[0] = '\0';
-    for (l = 0; l < 2; l++) {
-        if (l != 0)
-            strcat(tmp_str, ",");
-        strcat(tmp_str, (tmp = js_var_to_str(arr2[l], &need_dispose)));
-        if (need_dispose)
-            free((void *)tmp);
-    }
+            for (m = 0; m < 2; m++) {
+                len += strlen(tmp = js_var_to_str(arr2[m], &need_dispose));
+                if (need_dispose)
+                    free((void *)tmp);
+            }
+            tmp_str = malloc(len);
+            assert(tmp_str != NULL);
+            tmp_str[0] = '\0';
+            for (l = 0; l < 2; l++) {
+                if (l != 0)
+                    strcat(tmp_str, ",");
+                strcat(tmp_str, (tmp = js_var_to_str(arr2[l], &need_dispose)));
+                if (need_dispose)
+                    free((void *)tmp);
+            }
             concat_string = malloc(strlen(((const char *)arr1.data))+strlen(tmp_str) + 1);
-    assert(concat_string != NULL);
-    ((char *)concat_string)[0] = '\0';
-    strcat((char *)concat_string, ((const char *)arr1.data));
-    strcat((char *)concat_string, tmp_str);
-    free((void *)tmp_str);
+            assert(concat_string != NULL);
+            ((char *)concat_string)[0] = '\0';
+            strcat((char *)concat_string, ((const char *)arr1.data));
+            strcat((char *)concat_string, tmp_str);
+            free((void *)tmp_str);
             tmp_array_2 = js_var_from_str(concat_string);
             break;
         case JS_VAR_ARRAY:
             ARRAY_CREATE(concat_array, ((struct array_js_var_t *)arr1.data)->size+2, 0);
-    concat_array->size = concat_array->capacity;
-    i = 0;
-    for (j = 0; j < ((struct array_js_var_t *)arr1.data)->size; j++)
-        concat_array->data[i++] = ((struct array_js_var_t *)arr1.data)->data[j];
-    for (k = 0; k < 2; k++)
-        concat_array->data[i++] = arr2[k];
+            concat_array->size = concat_array->capacity;
+            i = 0;
+            for (j = 0; j < ((struct array_js_var_t *)arr1.data)->size; j++)
+                concat_array->data[i++] = ((struct array_js_var_t *)arr1.data)->data[j];
+            for (k = 0; k < 2; k++)
+                concat_array->data[i++] = arr2[k];
             tmp_array_2 = js_var_from_array(concat_array);
             break;
         case JS_VAR_NULL:
@@ -350,6 +351,12 @@ int main(void) {
     free(tmp_obj);
     if (tmp_array_2.type == JS_VAR_ARRAY && tmp_array_2.data != NULL) {
         free(((struct array_js_var_t *)tmp_array_2.data)->data);
+        free(tmp_array_2.data);
+    } else if (tmp_array_2.type == JS_VAR_DICT && tmp_array_2.data != NULL) {
+        free(((struct dict_js_var_t *)tmp_array_2.data)->index->data);
+        free(((struct dict_js_var_t *)tmp_array_2.data)->index);
+        free(((struct dict_js_var_t *)tmp_array_2.data)->values->data);
+        free(((struct dict_js_var_t *)tmp_array_2.data)->values);
         free(tmp_array_2.data);
     } else if (tmp_array_2.type == JS_VAR_STRING)
         free(tmp_array_2.data);

@@ -1,5 +1,5 @@
 import * as kataw from '@andrei-markeev/kataw';
-import { CodeTemplate, CodeTemplateFactory, CTemplateBase } from '../template';
+import { CodeTemplate, CodeTemplateFactory, CStatementList, CTemplateBase } from '../template';
 import { CProgram, IScope} from '../program';
 import { ArrayType, FuncType, NumberVarType, StringVarType } from '../types/ctypes';
 import { CVariable, CVariableDeclaration, CVariableDestructors } from './variable';
@@ -182,7 +182,7 @@ export class CSwitchStatement extends CTemplateBase {
 `)
 class CSwitchCaseClause extends CTemplateBase implements IScope {
     public variables: CVariable[] = [];
-    public statements: CExpression[] = [];
+    public statements: CStatementList<CExpression> = new CStatementList<CExpression>();
     public parent: IScope;
     public func: IScope;
     public root: CProgram;
@@ -231,7 +231,7 @@ export class CWhileStatement extends CTemplateBase {
     public condition: CExpression;
     public block: CBlock;
     public variables: CVariable[] = [];
-    public statements: CExpression[] = [];
+    public statements: CStatementList<CExpression> = new CStatementList<CExpression>();
     constructor(scope: IScope, node: kataw.WhileStatement, public continueLabel?: string) {
         super();
         this.block = new CBlock(scope, node.statement);
@@ -257,7 +257,7 @@ export class CDoWhileStatement extends CTemplateBase {
     public condition: CExpression;
     public block: CBlock;
     public variables: CVariable[] = [];
-    public statements: CExpression[] = [];
+    public statements: CStatementList<CExpression> = new CStatementList<CExpression>();
     constructor(scope: IScope, node: kataw.DoWhileStatement, public continueLabel?: string) {
         super();
         this.block = new CBlock(scope, node.statement);
@@ -289,7 +289,7 @@ export class CForStatement extends CTemplateBase {
     public increment: CExpression;
     public block: CBlock;
     public variables: CVariable[] = [];
-    public statements: CExpression[] = [];
+    public statements: CStatementList<CExpression> = new CStatementList<CExpression>();
     public varDecl: CVariableDeclaration = null;
     constructor(scope: IScope, node: kataw.ForStatement, public continueLabel?: string) {
         super();
@@ -332,7 +332,7 @@ export class CForOfStatement extends CTemplateBase implements IScope {
     public init: CExpression;
     public iteratorVarName: string;
     public variables: CVariable[] = [];
-    public statements: CExpression[] = [];
+    public statements: CStatementList<CExpression> = new CStatementList<CExpression>();
     public parent: IScope;
     public func: IScope;
     public root: CProgram;
@@ -382,7 +382,7 @@ export class CForOfStatement extends CTemplateBase implements IScope {
 `, kataw.SyntaxKind.ForInStatement)
 export class CForInStatement extends CTemplateBase implements IScope {
     public variables: CVariable[] = [];
-    public statements: CExpression[] = [];
+    public statements: CStatementList<CExpression> = new CStatementList<CExpression>();
     public parent: IScope;
     public func: IScope;
     public root: CProgram;
@@ -461,7 +461,7 @@ export class CExpressionStatement extends CTemplateBase {
 {/if}`, kataw.SyntaxKind.BlockStatement)
 export class CBlock extends CTemplateBase implements IScope {
     public variables: CVariable[] = [];
-    public statements: CExpression[] = [];
+    public statements: CStatementList<CExpression> = new CStatementList<CExpression>();
     public parent: IScope;
     public func: IScope;
     public root: CProgram;

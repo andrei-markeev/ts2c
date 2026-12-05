@@ -4,7 +4,7 @@ import { CRegexSearchFunction } from './nodes/regexfunc';
 import { TypeHelper } from './types/typehelper';
 import { SymbolsHelper } from './symbols';
 import { MemoryManager } from './memory';
-import { CodeTemplate, CodeTemplateFactory, CTemplateBase } from './template';
+import { CodeTemplate, CodeTemplateFactory, CStatementList, CTemplateBase } from './template';
 import { CVariable, CVariableDestructors } from './nodes/variable';
 import { StandardCallHelper } from './standard';
 import { CCommon } from './common';
@@ -14,7 +14,7 @@ export interface IScope {
     func: IScope;
     root: CProgram;
     variables: CVariable[];
-    statements: ( CTemplateBase | string )[];
+    statements: CStatementList<CTemplateBase | string>;
 }
 
 export class HeaderFlags {
@@ -145,7 +145,7 @@ export class CProgram implements IScope {
     public func = this;
     public includes: string[] = [];
     public variables: CVariable[] = [];
-    public statements: (CTemplateBase | string)[] = [];
+    public statements: CStatementList<CTemplateBase | string> = new CStatementList<CTemplateBase | string>();
     public functions: (CFunction | CRegexSearchFunction)[] = [];
     public functionPrototypes: CFunctionPrototype[] = [];
     public gcVarNames: string[];

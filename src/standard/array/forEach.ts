@@ -1,7 +1,7 @@
 import * as kataw from '@andrei-markeev/kataw';
 import { ArrayType, CType, FuncType, NumberVarType } from '../../types/ctypes';
 import { CElementAccess } from '../../nodes/elementaccess';
-import { CodeTemplate, CodeTemplateFactory, CTemplateBase } from '../../template';
+import { CodeTemplate, CodeTemplateFactory, CStatementList, CTemplateBase } from '../../template';
 import { CVariable } from '../../nodes/variable';
 import { IScope, CProgram } from '../../program';
 import { StandardCallResolver, ITypeExtensionResolver } from '../../standard';
@@ -46,7 +46,7 @@ class CArrayForEach extends CTemplateBase implements IScope {
     public func: IScope;
     public root: CProgram;
     public variables: CVariable[] = [];
-    public statements: CExpression[] = [];
+    public statements: CStatementList<CExpression> = new CStatementList<CExpression>();
     public iteratorFnAccess: CElementAccess = null;
     public iteratorVarName: string;
     public arraySize: string = '';
