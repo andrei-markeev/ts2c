@@ -253,9 +253,20 @@ void js_var_log(const char *prefix, struct js_var v, const char *postfix, uint8_
 int err_i = 0;
 jmp_buf err_jmp[10];
 #define TRY { int err_val = setjmp(err_jmp[err_i++]); if (!err_val) {
-#define CATCH } else {
-#define THROW(x) longjmp(err_jmp[--err_i], x)
+#define CATCH err_i--; } else {
 struct array_string_t * err_defs;
+#define THROW(x) do { \
+    int err_code = (x); \
+    if (err_i <= 0) { \
+        if (err_defs != NULL && err_code > 0 && err_code <= err_defs->size && \
+            err_defs->data != NULL && err_defs->data[err_code - 1] != NULL) \
+            fprintf(stderr, "Uncaught exception: %s\n", err_defs->data[err_code - 1]); \
+        else \
+            fputs("Uncaught exception.\n", stderr); \
+        exit(EXIT_FAILURE); \
+    } \
+    longjmp(err_jmp[--err_i], err_code); \
+} while (0)
 #define END_TRY err_defs->size--; } }
 
 static struct js_var arr1;

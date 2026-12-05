@@ -34,25 +34,27 @@ else
 		gcc $< -ansi -pedantic -Wall -g -o $@
 endif
 
-ifeq ($(VALGRIND),skip)
-
 ifeq ($(target), Windows)
-%.res: %.exe
-	"./$<" > $@
-	diff --strip-trailing-cr $@.expect $@
+EXE_EXT = exe
 else
-%.res: %.elf
-	./$< > $@
-	diff --strip-trailing-cr $@.expect $@
+EXE_EXT = elf
 endif
 
+ifeq ($(VALGRIND),skip)
+RUNNER = ./
 else
-
-%.res: %.elf
-	valgrind --error-exitcode=1 --leak-check=yes --quiet ./$< > $@
-	diff $@.expect $@
-
+RUNNER = valgrind --error-exitcode=99 --leak-check=yes --quiet ./
 endif
+
+%.res: %.$(EXE_EXT)
+	@if [ -f "$*.stderr.expect" ]; then \
+		$(RUNNER)"$<" > "$@" 2> "$@.stderr"; status=$$?; \
+		if [ $$status -eq 0 ] || [ $$status -eq 99 ]; then echo "Unexpected test status $$status: $<" >&2; exit 1; fi; \
+		diff --strip-trailing-cr "$@.expect" "$@" && \
+		diff --strip-trailing-cr "$*.stderr.expect" "$@.stderr" && rm -f "$@.stderr"; \
+	else \
+		$(RUNNER)"$<" > "$@" && diff --strip-trailing-cr "$@.expect" "$@"; \
+	fi
 
 all: $(RES) $(ELF) $(C) $(MULTIFILE_RES)
 
