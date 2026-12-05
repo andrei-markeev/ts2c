@@ -76,6 +76,23 @@ export class TypeResolver {
             }
             return elemType ? new ArrayType(elemType, 0, false) : null;
         }));
+        addEquality(isArrayLiteral, n => n, type(n => {
+            const property = n.parent;
+            if (!isPropertyDefinition(property))
+                return null;
+
+            const objectLiteral = property.parent.parent;
+            if (!isObjectLiteral(objectLiteral))
+                return null;
+
+            const objectType = this.typeHelper.getCType(objectLiteral);
+            const isGenericObject = objectType === UniversalVarType
+                || (objectType instanceof DictType && objectType.elementType === UniversalVarType);
+            const arrayType = this.typeHelper.getCType(n);
+            return isGenericObject && arrayType instanceof ArrayType
+                ? new ArrayType(UniversalVarType, arrayType.capacity, true)
+                : null;
+        }));
         addEquality(isArrayLiteralElement, n => n, type(elem => {
             const arrayLiteral = <kataw.ArrayLiteral>elem.parent.parent;
             const arrType = this.typeHelper.getCType(arrayLiteral);

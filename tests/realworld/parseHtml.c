@@ -511,7 +511,7 @@ static struct js_var result;
 struct js_var newNode(const char * tagName, const char * attrs, struct js_var parent)
 {
     struct dict_js_var_t * tmp_obj = NULL;
-    struct array_pointer_t * tmp_array = NULL;
+    struct array_js_var_t * tmp_array = NULL;
 
     ARRAY_CREATE(tmp_array, 2, 0);
     ARRAY_PUSH(gc_main_arrays, (void *)tmp_array);
@@ -1011,7 +1011,7 @@ struct js_var parseHtml(const char * html)
     rootNode = currentNode;
     while (str_len(html))
     {
-        char * tmp_str;
+        const char * tmp_str;
         uint8_t need_dispose;
         chars = TRUE;
         tmp_str = js_var_to_str(js_var_get(currentNode, js_var_from_str("tagName")), &need_dispose);
@@ -1072,7 +1072,7 @@ struct js_var parseHtml(const char * html)
         }
         else
         {
-            char * tmp_str_2;
+            const char * tmp_str_2;
             uint8_t need_dispose_2;
             tmp_str_2 = js_var_to_str(js_var_plus(js_var_plus(js_var_from_str("</"), js_var_get(currentNode, js_var_from_str("tagName")), gc_main), js_var_from_str(">"), gc_main), &need_dispose_2);
             if (need_dispose_2)
