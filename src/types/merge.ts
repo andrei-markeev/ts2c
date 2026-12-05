@@ -4,44 +4,40 @@ import { CType, VoidType, PointerVarType, UniversalVarType, StringVarType, Struc
 export class TypeMerger {
 
     public mergeTypes(type1: CType, type2: CType): { type: CType, replaced: boolean } {
-        let type1_result = { type: this.ensureNoTypeDuplicates(type1), replaced: true };
-        let type2_result = { type: this.ensureNoTypeDuplicates(type2), replaced: true };
-        let noChanges = { type: this.ensureNoTypeDuplicates(type1), replaced: false };
-
         if (!type1 && type2)
-            return type2_result;
+            return { type: this.ensureNoTypeDuplicates(type2), replaced: true };
         else if (type1 && !type2)
-            return type1_result;
+            return { type: this.ensureNoTypeDuplicates(type1), replaced: true };
         else if (!type1 && !type2)
-            return noChanges;
+            return { type: this.ensureNoTypeDuplicates(type1), replaced: false };
 
         else if (typeof type1 === "string" && typeof type2 === "string" && type1 === type2)
-            return noChanges;
+            return { type: this.ensureNoTypeDuplicates(type1), replaced: false };
 
         else if (type1 === VoidType)
-            return type2_result;
+            return { type: this.ensureNoTypeDuplicates(type2), replaced: true };
         else if (type2 === VoidType)
-            return type1_result;
+            return { type: this.ensureNoTypeDuplicates(type1), replaced: true };
 
         else if (type1 === PointerVarType)
-            return type2_result;
+            return { type: this.ensureNoTypeDuplicates(type2), replaced: true };
         else if (type2 === PointerVarType)
-            return type1_result;
+            return { type: this.ensureNoTypeDuplicates(type1), replaced: true };
 
         else if (type1 === UniversalVarType)
-            return type1_result;
+            return { type: this.ensureNoTypeDuplicates(type1), replaced: true };
         else if (type2 === UniversalVarType)
-            return type2_result;
+            return { type: this.ensureNoTypeDuplicates(type2), replaced: true };
 
         else if (type1 === StringVarType && type2 instanceof StructType) {
             if (Object.keys(type2.properties).every(p => p === 'length' || canBeStandardCall(StringVarType, p)))
-                return type1_result;
+                return { type: this.ensureNoTypeDuplicates(type1), replaced: true };
             else
                 return { type: UniversalVarType, replaced: true };
         }
         else if (type1 instanceof StructType && type2 === StringVarType) {
             if (Object.keys(type1.properties).every(p => p === 'length' || canBeStandardCall(StringVarType, p)))
-                return type2_result;
+                return { type: this.ensureNoTypeDuplicates(type2), replaced: true };
             else
                 return { type: UniversalVarType, replaced: true };
         }
@@ -54,7 +50,7 @@ export class TypeMerger {
                 || elementTypeMergeResult.replaced)
                 return { type: this.ensureNoTypeDuplicates(new ArrayType(elementTypeMergeResult.type, cap, isDynamicArray)), replaced: true };
 
-            return noChanges;
+            return { type: this.ensureNoTypeDuplicates(type1), replaced: false };
         }
         else if (type1 instanceof DictType && type2 instanceof ArrayType) {
             return this.mergeDictAndArray(type1, type2);
@@ -64,9 +60,9 @@ export class TypeMerger {
         }
         else if (type1 instanceof StructType && type2 instanceof StructType) {
             if (type1.forcedType && !type2.forcedType)
-                return type1_result;
+                return { type: this.ensureNoTypeDuplicates(type1), replaced: true };
             if (type2.forcedType && !type1.forcedType)
-                return type2_result;
+                return { type: this.ensureNoTypeDuplicates(type2), replaced: true };
             let props = Object.keys(type1.properties).concat(Object.keys(type2.properties));
             let changed = false;
             let newProps = {};
@@ -81,7 +77,9 @@ export class TypeMerger {
                 if (result.replaced)
                     changed = true;
             }
-            return changed ? { type: this.ensureNoTypeDuplicates(new StructType(newProps)), replaced: true } : noChanges;
+            return changed
+                ? { type: this.ensureNoTypeDuplicates(new StructType(newProps)), replaced: true }
+                : { type: this.ensureNoTypeDuplicates(type1), replaced: false };
         }
         else if (type1 instanceof ArrayType && type2 instanceof StructType) {
             return this.mergeArrayAndStruct(type1, type2);
@@ -100,7 +98,7 @@ export class TypeMerger {
             if (replaced)
                 return { type: this.ensureNoTypeDuplicates(new DictType(elemType)), replaced: true };
             else
-                return noChanges;
+                return { type: this.ensureNoTypeDuplicates(type1), replaced: false };
         }
         else if (type1 instanceof FuncType && type2 instanceof FuncType) {
             let { type: returnType, replaced: returnTypeReplaced } = this.mergeTypes(type1.returnType, type2.returnType);
@@ -144,7 +142,7 @@ export class TypeMerger {
             if (returnTypeReplaced || instanceTypeReplaced || scopeTypeReplaced || paramTypesReplaced || closureParamsReplaced || needsClosureStructReplaced || returnTypeIsCircularReplaced || argumentsTypeReplaced)
                 return { type: this.ensureNoTypeDuplicates(new FuncType({ returnType, returnTypeIsCircular, parameterTypes, instanceType, closureParams, needsClosureStruct, scopeType, argumentsType })), replaced: true };
             else
-                return noChanges;
+                return { type: this.ensureNoTypeDuplicates(type1), replaced: false };
         }
         else
             return { type: UniversalVarType, replaced: true };
@@ -173,7 +171,7 @@ export class TypeMerger {
         else if (needPromoteToTuple)
             return { type: this.ensureNoTypeDuplicates(new ArrayType(UniversalVarType, arrayType.capacity, arrayType.isDynamicArray)), replaced: true };
         else
-            return { type: arrayType, replaced: true };
+            return { type: this.ensureNoTypeDuplicates(arrayType), replaced: true };
     }
 
     private mergeDictAndStruct(dictType: DictType, structType: StructType) {
@@ -188,7 +186,7 @@ export class TypeMerger {
         if (mergeResult.replaced)
             return { type: this.ensureNoTypeDuplicates(new DictType(mergeResult.type)), replaced: true };
         else
-            return { type: dictType, replaced: true };
+            return { type: this.ensureNoTypeDuplicates(dictType), replaced: true };
     }
     
     private typesDict = {};
