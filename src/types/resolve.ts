@@ -23,6 +23,8 @@ export class TypeResolver {
         private typeOfNodeDict: { [id: string]: { type: CType } }
     ) { }
 
+    private typeGroupMembers = new WeakMap<{ type: CType }, number[]>();
+
     /** Postprocess TypeScript AST for better type inference and map TS types to C types */
     /** Creates typeOfNodeDict that is later used in getCType */
     public inferTypes(allNodes: SyntaxNode[]) {
@@ -513,9 +515,11 @@ export class TypeResolver {
     public setNodeType(n: kataw.SyntaxNode, t: CType) {
         if (n && t) {
             const key = n.id;
-            if (!this.typeOfNodeDict[key])
-                this.typeOfNodeDict[key] = { type: t };
-            else
+            if (!this.typeOfNodeDict[key]) {
+                const entry = { type: t };
+                this.typeOfNodeDict[key] = entry;
+                this.typeGroupMembers.set(entry, [n.id]);
+            } else
                 this.typeOfNodeDict[key].type = t;
         }
     }
@@ -523,10 +527,54 @@ export class TypeResolver {
         const typeToKeep = this.typeOfNodeDict[from.id];
         const typeToRemove = this.typeOfNodeDict[to.id];
         this.typeOfNodeDict[to.id] = typeToRemove;
-        for (let key in this.typeOfNodeDict)
-            if (this.typeOfNodeDict[key] === typeToRemove)
-                this.typeOfNodeDict[key] = typeToKeep;
+
+        if (!typeToRemove) {
+            const mergedNodeIds: number[] = [];
+            for (let key in this.typeOfNodeDict) {
+                if (this.typeOfNodeDict[key] === typeToRemove) {
+                    this.typeOfNodeDict[key] = typeToKeep;
+                    mergedNodeIds.push(Number(key));
+                }
+            }
+            if (typeToKeep) {
+                const members = this.typeGroupMembers.get(typeToKeep)!;
+                for (const id of mergedNodeIds)
+                    members.push(id);
+            }
+            return;
+        }
+
+        if (!typeToKeep) {
+            const removedMembers = this.typeGroupMembers.get(typeToRemove)!;
+            for (const id of removedMembers)
+                this.typeOfNodeDict[id] = undefined;
+            this.typeGroupMembers.delete(typeToRemove);
+            return;
+        }
+
+        if (typeToKeep === typeToRemove)
+            return;
+
+        const mergedType = typeToKeep.type;
+        let keepEntry = typeToKeep;
+        let removeEntry = typeToRemove;
+        let keepMembers = this.typeGroupMembers.get(keepEntry)!;
+        let removeMembers = this.typeGroupMembers.get(removeEntry)!;
+
+        if (keepMembers.length < removeMembers.length) {
+            [keepEntry, removeEntry] = [removeEntry, keepEntry];
+            [keepMembers, removeMembers] = [removeMembers, keepMembers];
+        }
+
+        keepEntry.type = mergedType;
+        for (const id of removeMembers) {
+            this.typeOfNodeDict[id] = keepEntry;
+            keepMembers.push(id);
+        }
+        this.typeGroupMembers.set(keepEntry, keepMembers);
+        this.typeGroupMembers.delete(removeEntry);
     }
+
 
 
 }
