@@ -55,21 +55,22 @@ class ArrayUnshiftResolver implements ITypeExtensionResolver {
 class CArrayUnshift extends CTemplateBase {
     public topExpressionOfStatement: boolean;
     public tempVarName: string = '';
-    public arrayAccess: CArrayAccess = null;
-    public arraySize: CArraySize = null;
+    public arrayAccess: CArrayAccess | null = null;
+    public arraySize: CArraySize | null = null;
     public unshiftValues: CUnshiftValue[] = [];
     public isUniversalVar: boolean = false;
     constructor(scope: IScope, call: kataw.CallExpression) {
         super();
         let propAccess = <kataw.IndexExpression>call.expression;
-        this.arrayAccess = new CArrayAccess(scope, propAccess.member);
+        const arrayAccess = new CArrayAccess(scope, propAccess.member);
+        this.arrayAccess = arrayAccess;
         const type = scope.root.typeHelper.getCType(propAccess.member);
-        this.arraySize = new CArraySize(scope, this.arrayAccess, type);
+        this.arraySize = new CArraySize(scope, arrayAccess, type);
         this.isUniversalVar = type === UniversalVarType;
         const argIsUniversalVar = type === UniversalVarType || type instanceof ArrayType && type.elementType === UniversalVarType;
         let args = call.argumentList.elements.map(a => argIsUniversalVar ? new CAsUniversalVar(scope, a) : CodeTemplateFactory.createForNode(scope, a));
-        this.unshiftValues = args.reverse().map(a => new CUnshiftValue(scope, this.arrayAccess, type === UniversalVarType, a));
-        this.topExpressionOfStatement = call.parent.kind === kataw.SyntaxKind.ExpressionStatement;
+        this.unshiftValues = args.reverse().map(a => new CUnshiftValue(scope, arrayAccess, type === UniversalVarType, a));
+        this.topExpressionOfStatement = call.parent?.kind === kataw.SyntaxKind.ExpressionStatement;
         if (!this.topExpressionOfStatement) {
             this.tempVarName = scope.root.symbolsHelper.addTemp(propAccess, "arr_size");
             scope.variables.push(new CVariable(scope, this.tempVarName, NumberVarType));

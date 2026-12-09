@@ -25,7 +25,7 @@ class StringConcatResolver implements ITypeExtensionResolver {
     public needsDisposal(typeHelper: TypeHelper, node: kataw.CallExpression) {
         // if parent is expression statement, then this is the top expression
         // and thus return value is not used, so the temporary variable will not be created
-        return node.parent.kind !== kataw.SyntaxKind.ExpressionStatement;
+        return node.parent?.kind !== kataw.SyntaxKind.ExpressionStatement;
     }
     public getTempVarName(typeHelper: TypeHelper, node: kataw.CallExpression) {
         return "concatenated_str";
@@ -50,7 +50,7 @@ class StringConcatResolver implements ITypeExtensionResolver {
 class CStringConcat extends CTemplateBase {
     public topExpressionOfStatement: boolean;
     public tempVarName: string = '';
-    public indexVarName: string;
+    public indexVarName: string = '';
     public concatValues: CConcatValue[] = [];
     public sizes: CGetSize[] = [];
     constructor(scope: IScope, call: kataw.CallExpression) {
@@ -58,14 +58,17 @@ class CStringConcat extends CTemplateBase {
 
         const propAccess = <kataw.IndexExpression>call.expression;
         const isUniversalReceiver = scope.root.typeHelper.getCType(propAccess.member) === UniversalVarType;
-        this.topExpressionOfStatement = call.parent.kind === kataw.SyntaxKind.ExpressionStatement;
+        this.topExpressionOfStatement = call.parent?.kind === kataw.SyntaxKind.ExpressionStatement;
 
         if (!this.topExpressionOfStatement) {
             if (isUniversalReceiver) {
                 this.tempVarName = scope.root.symbolsHelper.addTemp(call, 'concat_string');
                 scope.variables.push(new CVariable(scope, this.tempVarName, "char *", { initializer: "NULL" }));
             } else {
-                this.tempVarName = scope.root.memoryManager.getReservedTemporaryVarName(call);
+                const tempVarName = scope.root.memoryManager.getReservedTemporaryVarName(call);
+                if (tempVarName === null)
+                    throw new Error("Temporary variable was not reserved by memory manager for String.concat!");
+                this.tempVarName = tempVarName;
                 if (!scope.root.memoryManager.variableWasReused(call))
                     scope.variables.push(new CVariable(scope, this.tempVarName, "char *"));
             }
@@ -107,9 +110,9 @@ class CConcatValue {
     public freeIfNeeded: boolean;
     public freeAfterUse: boolean;
     public needDisposeVarName: string;
-    constructor(scope: IScope, public tempVarName: string, public value: CExpression, conversion: CAsString = null) {
+    constructor(scope: IScope, public tempVarName: string, public value: CExpression, conversion: CAsString | null = null) {
         this.freeIfNeeded = conversion !== null && conversion.isUniversalVar && !conversion.gcVarName;
         this.freeAfterUse = conversion !== null && (conversion.isNumber || conversion.isArray) && !conversion.gcVarName;
-        this.needDisposeVarName = conversion && conversion.needDisposeVarName;
+        this.needDisposeVarName = conversion ? conversion.needDisposeVarName : "";
     }
 }

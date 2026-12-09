@@ -8,16 +8,13 @@ import { isSideEffectExpression, getAllNodesUnder, isStringLiteral, isBinaryExpr
 import { CAssignment } from '../../nodes/assignment';
 import { CString } from '../../nodes/literals';
 import { TypeHelper } from '../../types/typehelper';
-import { SymbolInfo, SymbolsHelper } from '../../symbols';
+import { SymbolsHelper } from '../../symbols';
 
 @GlobalSymbolResolver
 export class ConsoleLogResolver implements IGlobalSymbolResolver {
-    consoleSymbol: SymbolInfo;
-    symbolHelper: SymbolsHelper;
     public addSymbols(rootId: number, symbolHelper: SymbolsHelper): void {
-        this.symbolHelper = symbolHelper;
-        this.consoleSymbol = symbolHelper.registerSyntheticSymbol(rootId, null, 'console');
-        symbolHelper.registerSyntheticSymbol(rootId, this.consoleSymbol, 'log', this);
+        const consoleSymbol = symbolHelper.registerSyntheticSymbol(rootId, undefined, 'console');
+        symbolHelper.registerSyntheticSymbol(rootId, consoleSymbol, 'log', this);
     }
     public returnType(typeHelper: TypeHelper, call: kataw.CallExpression) {
         return VoidType;
@@ -45,19 +42,19 @@ export class ConsoleLogResolver implements IGlobalSymbolResolver {
 {/statements}
 {printfCall}`)
 class CConsoleLog extends CTemplateBase {
-    public printfCalls: CPrintf[] = [];
-    public printfCall: CPrintf = null;
+    public printfCalls: (CPrintf | CAssignment)[] = [];
+    public printfCall: CPrintf | CAssignment | null = null;
 
     constructor(scope: IScope, node: kataw.CallExpression) {
         super();
-        let printfs = [];
+        let printfs: (CAssignment | CPrintf)[] = [];
         let printNodes = node.argumentList.elements;
         for (let i = 0; i < printNodes.length; i++) {
             let printNode = printNodes[i];
             let nodeExpressions = processBinaryExpressions(scope, printNode);
             
             let stringLit = '';
-            nodeExpressions = nodeExpressions.reduce((a, c) => {
+            nodeExpressions = nodeExpressions.reduce<{ node: kataw.SyntaxNode, prefix: string, postfix: string }[]>((a, c) => {
                 if (isStringLiteral(c.node))
                     stringLit += CodeTemplateFactory.templateToString(new CString(scope, c.node)).slice(1, -1);
                 else {
@@ -116,7 +113,7 @@ function processBinaryExpressions(scope: IScope, printNode: kataw.SyntaxNode): {
         {
             let left = processBinaryExpressions(scope, printNode.left);
             let right = processBinaryExpressions(scope, printNode.right);
-            return [].concat(left, right);
+            return left.concat(right);
         }
     }
     
@@ -193,10 +190,10 @@ class CPrintf {
     public isStaticArray: boolean = false;
     public isUniversalVar: boolean = false;
 
-    public iteratorVarName: string;
-    public tempVarName: string;
-    public needDisposeVarName: string;
-    public arraySize: string;
+    public iteratorVarName: string = '';
+    public tempVarName: string = '';
+    public needDisposeVarName: string = '';
+    public arraySize: string = '';
     public elementPrintfs: CPrintf[] = [];
     public elementFormatString: string = '';
     public propPrefix: string = '';
@@ -204,7 +201,7 @@ class CPrintf {
     public POSTFIX: string;
     public INDENT: string = '';
 
-    constructor(scope: IScope, printNode: kataw.SyntaxNode, public accessor: string, varType: CType, options: PrintfOptions) {
+    constructor(scope: IScope, printNode: kataw.SyntaxNode, public accessor: string, varType: CType | null, options: PrintfOptions) {
         this.isStringLiteral = varType == StringVarType && printNode.kind == kataw.SyntaxKind.StringLiteral;
         this.isCString = varType == StringVarType || varType instanceof ArrayType && varType.elementType === CharVarType;
         this.isRegex = varType == RegexVarType;
@@ -212,7 +209,7 @@ class CPrintf {
         this.isBoolean = varType == BooleanVarType;
         this.isUniversalVar = varType == UniversalVarType;
 
-        this.quoted = options.quotedString;
+        this.quoted = !!options.quotedString;
         if (options.quotedString)
             this.trueIfQuotedOtherwiseFalse = 'TRUE';
 

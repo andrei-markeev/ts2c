@@ -50,9 +50,9 @@ class ArrayReverseResolver implements ITypeExtensionResolver {
 {/if}`)
 class CArrayReverse extends CTemplateBase {
     public topExpressionOfStatement: boolean;
-    public varAccess: CElementAccess = null;
-    public arrayAccess: CArrayAccess = null;
-    public arraySize: CArraySize = null;
+    public varAccess: CElementAccess | null = null;
+    public arrayAccess: CArrayAccess | null = null;
+    public arraySize: CArraySize | null = null;
     public iteratorVar1: string;
     public iteratorVar2: string;
     public tempVarName: string;
@@ -64,7 +64,7 @@ class CArrayReverse extends CTemplateBase {
         this.arrayAccess = new CArrayAccess(scope, propAccess.member);
         this.arraySize = new CArraySize(scope, this.arrayAccess, type);
         this.varAccess = this.arrayAccess.varAccess;
-        this.topExpressionOfStatement = call.parent.kind === kataw.SyntaxKind.ExpressionStatement;
+        this.topExpressionOfStatement = call.parent?.kind === kataw.SyntaxKind.ExpressionStatement;
         this.iteratorVar1 = scope.root.symbolsHelper.addIterator(call);
         this.iteratorVar2 = scope.root.symbolsHelper.addIterator(call);
         this.tempVarName = scope.root.symbolsHelper.addTemp(call, "temp");

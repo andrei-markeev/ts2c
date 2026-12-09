@@ -35,195 +35,197 @@ export interface DeleteExpression extends kataw.UnaryExpression {
 }
 
 export function isNode(n: any): n is kataw.SyntaxNode {
-    return n && n.kind !== undefined && n.flags !== undefined && n.start !== undefined && n.end !== undefined;
+    return !!n && n.kind !== undefined && n.flags !== undefined && n.start !== undefined && n.end !== undefined;
 }
-export function isStringLiteral(n: kataw.SyntaxNode): n is kataw.StringLiteral {
-    return n.kind === kataw.SyntaxKind.StringLiteral;
+export function isStringLiteral(n: kataw.SyntaxNode | null | undefined): n is kataw.StringLiteral {
+    return !!n && n.kind === kataw.SyntaxKind.StringLiteral;
 }
-export function isObjectLiteral(n: kataw.SyntaxNode): n is kataw.ObjectLiteral {
-    return n.kind === kataw.SyntaxKind.ObjectLiteral;
+export function isObjectLiteral(n: kataw.SyntaxNode | null | undefined): n is kataw.ObjectLiteral {
+    return !!n && n.kind === kataw.SyntaxKind.ObjectLiteral;
 }
-export function isArrayLiteral(n: kataw.SyntaxNode): n is kataw.ArrayLiteral {
-    return n.kind === kataw.SyntaxKind.ArrayLiteral;
+export function isArrayLiteral(n: kataw.SyntaxNode | null | undefined): n is kataw.ArrayLiteral {
+    return !!n && n.kind === kataw.SyntaxKind.ArrayLiteral;
 }
-export function isNumericLiteral(n: kataw.SyntaxNode): n is kataw.NumericLiteral {
-    return n.kind === kataw.SyntaxKind.NumericLiteral;
+export function isNumericLiteral(n: kataw.SyntaxNode | null | undefined): n is kataw.NumericLiteral {
+    return !!n && n.kind === kataw.SyntaxKind.NumericLiteral;
 }
-export function isBooleanLiteral(n: kataw.SyntaxNode): n is kataw.SyntaxToken<kataw.SyntaxKind.TrueKeyword | kataw.SyntaxKind.FalseKeyword> {
-    return n.kind == kataw.SyntaxKind.TrueKeyword || n.kind == kataw.SyntaxKind.FalseKeyword;
+export function isBooleanLiteral(n: kataw.SyntaxNode | null | undefined): n is kataw.SyntaxToken<kataw.SyntaxKind.TrueKeyword | kataw.SyntaxKind.FalseKeyword> {
+    return !!n && (n.kind == kataw.SyntaxKind.TrueKeyword || n.kind == kataw.SyntaxKind.FalseKeyword);
 }
-export function isLiteral(n: kataw.SyntaxNode): n is kataw.NumericLiteral | kataw.StringLiteral | kataw.RegularExpressionLiteral | kataw.SyntaxToken<kataw.SyntaxKind.TrueKeyword | kataw.SyntaxKind.FalseKeyword> {
-    return isNumericLiteral(n) || isStringLiteral(n) || n.kind === kataw.SyntaxKind.RegularExpressionLiteral || n.kind == kataw.SyntaxKind.TrueKeyword || n.kind == kataw.SyntaxKind.FalseKeyword;
-}
-
-export function isArrayLiteralElement(n: kataw.SyntaxNode): n is kataw.ListElements {
-    return n.parent && n.parent.kind === kataw.SyntaxKind.ElementList;
+export function isLiteral(n: kataw.SyntaxNode | null | undefined): n is kataw.NumericLiteral | kataw.StringLiteral | kataw.RegularExpressionLiteral | kataw.SyntaxToken<kataw.SyntaxKind.TrueKeyword | kataw.SyntaxKind.FalseKeyword> {
+    return !!n && (isNumericLiteral(n) || isStringLiteral(n) || n.kind === kataw.SyntaxKind.RegularExpressionLiteral || n.kind == kataw.SyntaxKind.TrueKeyword || n.kind == kataw.SyntaxKind.FalseKeyword);
 }
 
-export function isBinaryExpression(n: kataw.SyntaxNode): n is kataw.BinaryExpression | kataw.AssignmentExpression {
-    return n && n.kind == kataw.SyntaxKind.BinaryExpression || n.kind === kataw.SyntaxKind.AssignmentExpression;
-}
-export function isEqualsExpression(n: kataw.SyntaxNode): n is kataw.BinaryExpression {
-    return n && isBinaryExpression(n) && n.operatorToken.kind == kataw.SyntaxKind.Assign;
-}
-export function isFieldAssignment(n: kataw.SyntaxNode): n is FieldAssignmentExpression {
-    return n && isEqualsExpression(n) && (isFieldElementAccess(n.left) || isFieldPropertyAccess(n.left));
+export function isArrayLiteralElement(n: kataw.SyntaxNode | null | undefined): n is kataw.ListElements {
+    return !!n && !!n.parent && n.parent.kind === kataw.SyntaxKind.ElementList;
 }
 
-export function isCall(n: kataw.SyntaxNode): n is kataw.CallExpression {
-    return n && n.kind === kataw.SyntaxKind.CallExpression;
+export function isBinaryExpression(n: kataw.SyntaxNode | null | undefined): n is kataw.BinaryExpression | kataw.AssignmentExpression {
+    return !!n && (n.kind == kataw.SyntaxKind.BinaryExpression || n.kind === kataw.SyntaxKind.AssignmentExpression);
 }
-export function isCallArgument(n: kataw.SyntaxNode): n is kataw.ArgumentListElement {
-    return n && n.parent && n.parent.kind === kataw.SyntaxKind.ArgumentList && n.parent.parent.kind === kataw.SyntaxKind.CallExpression;
+export function isEqualsExpression(n: kataw.SyntaxNode | null | undefined): n is kataw.BinaryExpression {
+    return !!n && isBinaryExpression(n) && n.operatorToken.kind == kataw.SyntaxKind.Assign;
 }
-export function isMaybeStandardCall(n): n is MaybeStandardCall {
+export function isFieldAssignment(n: kataw.SyntaxNode | null | undefined): n is FieldAssignmentExpression {
+    return !!n && isEqualsExpression(n) && (isFieldElementAccess(n.left) || isFieldPropertyAccess(n.left));
+}
+
+export function isCall(n: kataw.SyntaxNode | null | undefined): n is kataw.CallExpression {
+    return !!n && n.kind === kataw.SyntaxKind.CallExpression;
+}
+export function isCallArgument(n: kataw.SyntaxNode | null | undefined): n is kataw.ArgumentListElement {
+    return !!n && !!n.parent && n.parent.kind === kataw.SyntaxKind.ArgumentList && n.parent.parent?.kind === kataw.SyntaxKind.CallExpression;
+}
+export function isMaybeStandardCall(n: kataw.SyntaxNode | null | undefined): n is MaybeStandardCall {
     return isCall(n) && isFieldPropertyAccess(n.expression) && kataw.isIdentifier(n.expression.expression)
         && StandardResolversByPropName[n.expression.expression.text] !== undefined;
 }
-export function isFunction(n: kataw.SyntaxNode): n is kataw.FunctionDeclaration | kataw.FunctionExpression {
-    return n.kind === kataw.SyntaxKind.FunctionDeclaration || n.kind === kataw.SyntaxKind.FunctionExpression;
+export function isFunction(n: kataw.SyntaxNode | null | undefined): n is kataw.FunctionDeclaration | kataw.FunctionExpression {
+    return !!n && (n.kind === kataw.SyntaxKind.FunctionDeclaration || n.kind === kataw.SyntaxKind.FunctionExpression);
 }
-export function isFunctionDeclaration(n: kataw.SyntaxNode): n is kataw.FunctionDeclaration {
-    return n.kind === kataw.SyntaxKind.FunctionDeclaration;
+export function isFunctionDeclaration(n: kataw.SyntaxNode | null | undefined): n is kataw.FunctionDeclaration {
+    return !!n && n.kind === kataw.SyntaxKind.FunctionDeclaration;
 }
-export function isFunctionExpression(n: kataw.SyntaxNode): n is kataw.FunctionExpression {
-    return n.kind === kataw.SyntaxKind.FunctionExpression;
+export function isFunctionExpression(n: kataw.SyntaxNode | null | undefined): n is kataw.FunctionExpression {
+    return !!n && n.kind === kataw.SyntaxKind.FunctionExpression;
 }
-export function isParameter(n: kataw.SyntaxNode): n is kataw.FormalParameter {
-    return n.parent && n.parent.kind === kataw.SyntaxKind.FormalParameterList;
+export function isParameter(n: kataw.SyntaxNode | null | undefined): n is kataw.FormalParameter {
+    return !!n && !!n.parent && n.parent.kind === kataw.SyntaxKind.FormalParameterList;
 }
-export function isBindingElement(n: kataw.SyntaxNode): n is kataw.BindingElement {
-    return n.kind === kataw.SyntaxKind.BindingElement;
+export function isBindingElement(n: kataw.SyntaxNode | null | undefined): n is kataw.BindingElement {
+    return !!n && n.kind === kataw.SyntaxKind.BindingElement;
 }
-export function isReturnStatement(n: kataw.SyntaxNode): n is kataw.ReturnStatement {
-    return n.kind === kataw.SyntaxKind.ReturnStatement;
+export function isReturnStatement(n: kataw.SyntaxNode | null | undefined): n is kataw.ReturnStatement {
+    return !!n && n.kind === kataw.SyntaxKind.ReturnStatement;
 }
-export function isVariableDeclaration(n: kataw.SyntaxNode): n is kataw.VariableDeclaration | kataw.LexicalBinding {
-    return n.kind === kataw.SyntaxKind.VariableDeclaration || n.kind === kataw.SyntaxKind.LexicalBinding;
+export function isVariableDeclaration(n: kataw.SyntaxNode | null | undefined): n is kataw.VariableDeclaration | kataw.LexicalBinding {
+    return !!n && (n.kind === kataw.SyntaxKind.VariableDeclaration || n.kind === kataw.SyntaxKind.LexicalBinding);
 }
-export function isLexicalBinding(n: kataw.SyntaxNode): n is kataw.LexicalBinding {
-    return n.kind === kataw.SyntaxKind.LexicalBinding;
+export function isLexicalBinding(n: kataw.SyntaxNode | null | undefined): n is kataw.LexicalBinding {
+    return !!n && n.kind === kataw.SyntaxKind.LexicalBinding;
 }
-export function isForBinding(n: kataw.SyntaxNode): n is kataw.ForBinding {
-    return n.kind === kataw.SyntaxKind.ForBinding;
+export function isForBinding(n: kataw.SyntaxNode | null | undefined): n is kataw.ForBinding {
+    return !!n && n.kind === kataw.SyntaxKind.ForBinding;
 }
-export function isLexicalDeclaration(n: kataw.SyntaxNode): n is kataw.LexicalDeclaration {
-    return n.kind === kataw.SyntaxKind.LexicalDeclaration;
+export function isLexicalDeclaration(n: kataw.SyntaxNode | null | undefined): n is kataw.LexicalDeclaration {
+    return !!n && n.kind === kataw.SyntaxKind.LexicalDeclaration;
 }
-export function isVariableDeclarationList(n: kataw.SyntaxNode): n is kataw.VariableDeclarationList {
-    return n.kind === kataw.SyntaxKind.VariableDeclarationList;
+export function isVariableDeclarationList(n: kataw.SyntaxNode | null | undefined): n is kataw.VariableDeclarationList {
+    return !!n && n.kind === kataw.SyntaxKind.VariableDeclarationList;
 }
-export function isPropertyDefinition(n: kataw.SyntaxNode): n is PropertyDefinition {
-    return n.kind === kataw.SyntaxKind.PropertyDefinition;
+export function isPropertyDefinition(n: kataw.SyntaxNode | null | undefined): n is PropertyDefinition {
+    return !!n && n.kind === kataw.SyntaxKind.PropertyDefinition;
 }
-export function isIdentifierProperty(n: kataw.SyntaxNode): n is kataw.Identifier {
-    return kataw.isIdentifier(n) && n.parent && isPropertyDefinitionList(n.parent);
+export function isIdentifierProperty(n: kataw.SyntaxNode | null | undefined): n is kataw.Identifier {
+    return !!n && kataw.isIdentifier(n) && isPropertyDefinitionList(n.parent);
 }
-export function isPropertyDefinitionList(n: kataw.SyntaxNode): n is PropertyDefinitionList {
-    return n.kind === kataw.SyntaxKind.PropertyDefinitionList;
+export function isPropertyDefinitionList(n: kataw.SyntaxNode | null | undefined): n is PropertyDefinitionList {
+    return !!n && n.kind === kataw.SyntaxKind.PropertyDefinitionList;
 }
-export function isFieldElementAccessNotMethodCall(n: kataw.SyntaxNode): n is kataw.MemberAccessExpression {
-    return n.kind === kataw.SyntaxKind.MemberAccessExpression && (!isCall(n.parent) || n.parent.expression !== n);
+export function isFieldElementAccessNotMethodCall(n: kataw.SyntaxNode | null | undefined): n is kataw.MemberAccessExpression {
+    return !!n && n.kind === kataw.SyntaxKind.MemberAccessExpression && (!isCall(n.parent) || n.parent.expression !== n);
 }
-export function isFieldPropertyAccessNotMethodCall(n: kataw.SyntaxNode): n is kataw.IndexExpression {
-    return n.kind === kataw.SyntaxKind.IndexExpression && (!isCall(n.parent) || n.parent.expression !== n);
+export function isFieldPropertyAccessNotMethodCall(n: kataw.SyntaxNode | null | undefined): n is kataw.IndexExpression {
+    return !!n && n.kind === kataw.SyntaxKind.IndexExpression && (!isCall(n.parent) || n.parent.expression !== n);
 }
-export function isFieldElementAccess(n: kataw.SyntaxNode): n is kataw.MemberAccessExpression {
-    return n.kind === kataw.SyntaxKind.MemberAccessExpression;
+export function isFieldElementAccess(n: kataw.SyntaxNode | null | undefined): n is kataw.MemberAccessExpression {
+    return !!n && n.kind === kataw.SyntaxKind.MemberAccessExpression;
 }
-export function isFieldPropertyAccess(n: kataw.SyntaxNode): n is kataw.IndexExpression {
-    return n.kind === kataw.SyntaxKind.IndexExpression;
+export function isFieldPropertyAccess(n: kataw.SyntaxNode | null | undefined): n is kataw.IndexExpression {
+    return !!n && n.kind === kataw.SyntaxKind.IndexExpression;
 }
-export function isFieldAccess(n: kataw.SyntaxNode): n is kataw.MemberAccessExpression | kataw.IndexExpression {
-    return n.kind === kataw.SyntaxKind.MemberAccessExpression || n.kind === kataw.SyntaxKind.IndexExpression;
+export function isFieldAccess(n: kataw.SyntaxNode | null | undefined): n is kataw.MemberAccessExpression | kataw.IndexExpression {
+    return !!n && (n.kind === kataw.SyntaxKind.MemberAccessExpression || n.kind === kataw.SyntaxKind.IndexExpression);
 }
-export function isExpressionStatement(n: kataw.SyntaxNode): n is kataw.ExpressionStatement {
-    return n.kind === kataw.SyntaxKind.ExpressionStatement;
+export function isExpressionStatement(n: kataw.SyntaxNode | null | undefined): n is kataw.ExpressionStatement {
+    return !!n && n.kind === kataw.SyntaxKind.ExpressionStatement;
 }
-export function isWithStatement(n: kataw.SyntaxNode): n is kataw.WithStatement {
-    return n.kind === kataw.SyntaxKind.WithStatement;
+export function isWithStatement(n: kataw.SyntaxNode | null | undefined): n is kataw.WithStatement {
+    return !!n && n.kind === kataw.SyntaxKind.WithStatement;
 }
-export function isForOfWithSimpleInitializer(n): n is ForOfWithSimpleInitializer {
+export function isForOfWithSimpleInitializer(n: kataw.SyntaxNode | null | undefined): n is ForOfWithSimpleInitializer {
     return isForOfStatement(n) && isSimpleInitializer(n.initializer);
 }
-export function isForOfWithIdentifierInitializer(n): n is ForOfWithExpressionInitializer {
-    return isForOfStatement(n) && kataw.isIdentifier(n.initializer);
+export function isForOfWithIdentifierInitializer(n: kataw.SyntaxNode | null | undefined): n is ForOfWithExpressionInitializer {
+    return isForOfStatement(n) && !!n.initializer && kataw.isIdentifier(n.initializer);
 }
-export function isForInWithSimpleInitializer(n): n is ForInWithSimpleInitializer {
+export function isForInWithSimpleInitializer(n: kataw.SyntaxNode | null | undefined): n is ForInWithSimpleInitializer {
     return isForInStatement(n) && isSimpleInitializer(n.initializer);
 }
-export function isSimpleInitializer(n: kataw.SyntaxNode): n is SimpleInitializer {
-    return isForBinding(n) && n.declarationList.declarations.length === 1
-        || isLexicalDeclaration(n) && n.binding.bindingList.length === 1;
+export function isSimpleInitializer(n: kataw.SyntaxNode | null | undefined): n is SimpleInitializer {
+    return !!n && (isForBinding(n) && n.declarationList.declarations.length === 1
+        || isLexicalDeclaration(n) && n.binding.bindingList.length === 1);
 }
 export function getVarDeclFromSimpleInitializer(n: SimpleInitializer) {
     return isForBinding(n) ? n.declarationList.declarations[0] : n.binding.bindingList[0];
 }
-export function isForInWithIdentifierInitializer(n): n is ForInWithExpressionInitializer {
-    return isForInStatement(n) && kataw.isIdentifier(n.initializer);
+export function isForInWithIdentifierInitializer(n: kataw.SyntaxNode | null | undefined): n is ForInWithExpressionInitializer {
+    return isForInStatement(n) && !!n.initializer && kataw.isIdentifier(n.initializer);
 }
-export function isIfStatement(n: kataw.SyntaxNode): n is kataw.IfStatement {
-    return n.kind === kataw.SyntaxKind.IfStatement;
+export function isIfStatement(n: kataw.SyntaxNode | null | undefined): n is kataw.IfStatement {
+    return !!n && n.kind === kataw.SyntaxKind.IfStatement;
 }
-export function isWhileStatement(n: kataw.SyntaxNode): n is kataw.WhileStatement {
-    return n.kind === kataw.SyntaxKind.WhileStatement;
+export function isWhileStatement(n: kataw.SyntaxNode | null | undefined): n is kataw.WhileStatement {
+    return !!n && n.kind === kataw.SyntaxKind.WhileStatement;
 }
-export function isDoWhileStatement(n: kataw.SyntaxNode): n is kataw.DoWhileStatement {
-    return n.kind === kataw.SyntaxKind.DoWhileStatement;
+export function isDoWhileStatement(n: kataw.SyntaxNode | null | undefined): n is kataw.DoWhileStatement {
+    return !!n && n.kind === kataw.SyntaxKind.DoWhileStatement;
 }
-export function isForStatement(n: kataw.SyntaxNode): n is kataw.ForStatement {
-    return n.kind === kataw.SyntaxKind.ForStatement;
+export function isForStatement(n: kataw.SyntaxNode | null | undefined): n is kataw.ForStatement {
+    return !!n && n.kind === kataw.SyntaxKind.ForStatement;
 }
-export function isForOfStatement(n: kataw.SyntaxNode): n is kataw.ForOfStatement {
-    return n.kind === kataw.SyntaxKind.ForOfStatement;
+export function isForOfStatement(n: kataw.SyntaxNode | null | undefined): n is kataw.ForOfStatement {
+    return !!n && n.kind === kataw.SyntaxKind.ForOfStatement;
 }
-export function isForInStatement(n: kataw.SyntaxNode): n is kataw.ForInStatement {
-    return n.kind === kataw.SyntaxKind.ForInStatement;
+export function isForInStatement(n: kataw.SyntaxNode | null | undefined): n is kataw.ForInStatement {
+    return !!n && n.kind === kataw.SyntaxKind.ForInStatement;
 }
-export function isCaseClause(n: kataw.SyntaxNode): n is kataw.CaseClause {
-    return n.kind === kataw.SyntaxKind.CaseClause;
+export function isCaseClause(n: kataw.SyntaxNode | null | undefined): n is kataw.CaseClause {
+    return !!n && n.kind === kataw.SyntaxKind.CaseClause;
 }
-export function isCatchClause(n: kataw.SyntaxNode): n is kataw.CatchClause {
-    return n.kind === kataw.SyntaxKind.Catch;
+export function isCatchClause(n: kataw.SyntaxNode | null | undefined): n is kataw.CatchClause {
+    return !!n && n.kind === kataw.SyntaxKind.Catch;
 }
-export function isBreakStatement(n: kataw.SyntaxNode): n is kataw.BreakStatement {
-    return n.kind === kataw.SyntaxKind.BreakStatement;
+export function isBreakStatement(n: kataw.SyntaxNode | null | undefined): n is kataw.BreakStatement {
+    return !!n && n.kind === kataw.SyntaxKind.BreakStatement;
 }
-export function isContinueStatement(n: kataw.SyntaxNode): n is kataw.ContinueStatement {
-    return n.kind === kataw.SyntaxKind.ContinueStatement;
+export function isContinueStatement(n: kataw.SyntaxNode | null | undefined): n is kataw.ContinueStatement {
+    return !!n && n.kind === kataw.SyntaxKind.ContinueStatement;
 }
-export function isUnaryExpression(n: kataw.SyntaxNode): n is kataw.UnaryExpression {
-    return n.kind === kataw.SyntaxKind.UnaryExpression || n.kind === kataw.SyntaxKind.PrefixUpdateExpression || n.kind === kataw.SyntaxKind.PostfixUpdateExpression;
+export function isUnaryExpression(n: kataw.SyntaxNode | null | undefined): n is kataw.UnaryExpression {
+    return !!n && (n.kind === kataw.SyntaxKind.UnaryExpression || n.kind === kataw.SyntaxKind.PrefixUpdateExpression || n.kind === kataw.SyntaxKind.PostfixUpdateExpression);
 }
-export function isParenthesizedExpression(n: kataw.SyntaxNode): n is kataw.ParenthesizedExpression {
-    return n.kind === kataw.SyntaxKind.ParenthesizedExpression;
+export function isParenthesizedExpression(n: kataw.SyntaxNode | null | undefined): n is kataw.ParenthesizedExpression {
+    return !!n && n.kind === kataw.SyntaxKind.ParenthesizedExpression;
 }
-export function isConditionalExpression(n: kataw.SyntaxNode): n is kataw.ConditionalExpression {
-    return n.kind === kataw.SyntaxKind.ConditionalExpression;
+export function isConditionalExpression(n: kataw.SyntaxNode | null | undefined): n is kataw.ConditionalExpression {
+    return !!n && n.kind === kataw.SyntaxKind.ConditionalExpression;
 }
 export const SyntaxKind_NaNIdentifier = 16636 as kataw.TokenSyntaxKind;
-export function isNullOrUndefinedOrNaN(n: kataw.SyntaxNode): n is kataw.SyntaxNode {
-    return n.kind === kataw.SyntaxKind.NullKeyword || n.kind === kataw.SyntaxKind.UndefinedKeyword || n.kind === SyntaxKind_NaNIdentifier;
+export function isNullOrUndefinedOrNaN(n: kataw.SyntaxNode | null | undefined): n is kataw.SyntaxNode {
+    return !!n && (n.kind === kataw.SyntaxKind.NullKeyword || n.kind === kataw.SyntaxKind.UndefinedKeyword || n.kind === SyntaxKind_NaNIdentifier);
 }
-export function isNullOrUndefined(n: kataw.SyntaxNode): n is kataw.SyntaxNode {
-    return n.kind === kataw.SyntaxKind.NullKeyword || n.kind === kataw.SyntaxKind.UndefinedKeyword;
+export function isNullOrUndefined(n: kataw.SyntaxNode | null | undefined): n is kataw.SyntaxNode {
+    return !!n && (n.kind === kataw.SyntaxKind.NullKeyword || n.kind === kataw.SyntaxKind.UndefinedKeyword);
 }
-export function isDeleteExpression(n): n is DeleteExpression {
+export function isDeleteExpression(n: kataw.SyntaxNode | null | undefined): n is DeleteExpression {
     return isUnaryExpression(n) && n.operandToken.kind === kataw.SyntaxKind.DeleteKeyword && (isFieldPropertyAccess(n.operand) || isFieldElementAccess(n.operand));
 }
-export function isVoidExpression(n: kataw.SyntaxNode): n is kataw.UnaryExpression {
+export function isVoidExpression(n: kataw.SyntaxNode | null | undefined): n is kataw.UnaryExpression {
     return isUnaryExpression(n) && n.operandToken.kind === kataw.SyntaxKind.VoidKeyword;
 }
-export function isTypeofExpression(n: kataw.SyntaxNode): n is kataw.UnaryExpression {
+export function isTypeofExpression(n: kataw.SyntaxNode | null | undefined): n is kataw.UnaryExpression {
     return isUnaryExpression(n) && n.operandToken.kind === kataw.SyntaxKind.TypeofKeyword;
 }
-export function isThisKeyword(n: kataw.SyntaxNode): n is kataw.SyntaxToken<kataw.SyntaxKind.ThisKeyword> {
-    return n.kind === kataw.SyntaxKind.ThisKeyword;
+export function isThisKeyword(n: kataw.SyntaxNode | null | undefined): n is kataw.SyntaxToken<kataw.SyntaxKind.ThisKeyword> {
+    return !!n && n.kind === kataw.SyntaxKind.ThisKeyword;
 }
-export function isArgumentsIdentifier(n: kataw.SyntaxNode): n is kataw.SyntaxToken<kataw.SyntaxKind.ArgumentsIdentifier> {
-    return kataw.isIdentifier(n) && n.text === 'arguments' && findParentFunction(n) !== undefined;
+export function isArgumentsIdentifier(n: kataw.SyntaxNode | null | undefined): n is kataw.SyntaxToken<kataw.SyntaxKind.ArgumentsIdentifier> {
+    return !!n && kataw.isIdentifier(n) && n.text === 'arguments' && findParentFunction(n) !== undefined;
 }
-export function isCompoundAssignment(n: kataw.SyntaxNode) {
+export function isCompoundAssignment(n: kataw.SyntaxNode | null | undefined) {
+    if (!n)
+        return false;
     if (isBinaryExpression(n))
         return kataw.isAssignOp(n.operatorToken);
     else
@@ -258,11 +260,13 @@ export function isPlusOp(op: kataw.SyntaxKind) {
     return op == kataw.SyntaxKind.Add || op == kataw.SyntaxKind.AddAssign;
 }
 
-export function isStringLiteralAsIdentifier(n: kataw.SyntaxNode): n is kataw.StringLiteral {
-    return isStringLiteral(n) && /^[A-Za-z_][A-Za-z_0-9]*$/.test(n.text);
+export function isStringLiteralAsIdentifier(n: kataw.SyntaxNode | null | undefined): n is kataw.StringLiteral {
+    return !!n && isStringLiteral(n) && /^[A-Za-z_][A-Za-z_0-9]*$/.test(n.text);
 }
 
-export function isInBoolContext(n: kataw.SyntaxNode) {
+export function isInBoolContext(n: kataw.SyntaxNode | null | undefined) {
+    if (!n)
+        return false;
     while (isBinaryExpression(n.parent) && isLogicOp(n.parent.operatorToken.kind))
         n = n.parent;
     return isUnaryExpression(n.parent) && n.parent.operandToken.kind === kataw.SyntaxKind.Negate
@@ -272,22 +276,22 @@ export function isInBoolContext(n: kataw.SyntaxNode) {
         || isForStatement(n.parent) && n.parent.condition === n;
 }
 
-export function isSimpleNode(n: kataw.SyntaxNode) {
-    return isStringLiteral(n) || isNumericLiteral(n) || kataw.isIdentifier(n);
+export function isSimpleNode(n: kataw.SyntaxNode | null | undefined) {
+    return !!n && (isStringLiteral(n) || isNumericLiteral(n) || kataw.isIdentifier(n));
 }
 
-export function isSideEffectExpression(n: kataw.SyntaxNode) {
-    return isEqualsExpression(n) || isCompoundAssignment(n)
+export function isSideEffectExpression(n: kataw.SyntaxNode | null | undefined) {
+    return !!n && (isEqualsExpression(n) || isCompoundAssignment(n)
         || isUnaryExpression(n) && n.operandToken.kind === kataw.SyntaxKind.Increment
         || isUnaryExpression(n) && n.operandToken.kind === kataw.SyntaxKind.Decrement
         || isCall(n)
-        || isNewExpression(n);
+        || isNewExpression(n));
 }
-export function isNewExpression(n: kataw.SyntaxNode): n is kataw.NewExpression {
-    return n.kind === kataw.SyntaxKind.NewExpression;
+export function isNewExpression(n: kataw.SyntaxNode | null | undefined): n is kataw.NewExpression {
+    return !!n && n.kind === kataw.SyntaxKind.NewExpression;
 }
-export function isNewExpressionArgument(n: kataw.SyntaxNode): n is kataw.ArgumentListElement {
-    return n.parent && n.parent.kind === kataw.SyntaxKind.ArgumentList && n.parent.parent.kind === kataw.SyntaxKind.NewExpression;
+export function isNewExpressionArgument(n: kataw.SyntaxNode | null | undefined): n is kataw.ArgumentListElement {
+    return !!n && !!n.parent && n.parent.kind === kataw.SyntaxKind.ArgumentList && n.parent.parent?.kind === kataw.SyntaxKind.NewExpression;
 }
 export function operandsToNumber(leftType: CType, op: kataw.SyntaxKind, rightType: CType) {
     return isNumberOp(op) || isIntegerOp(op)
@@ -295,15 +299,15 @@ export function operandsToNumber(leftType: CType, op: kataw.SyntaxKind, rightTyp
         || isRelationalOp(op) && (leftType !== StringVarType || rightType !== StringVarType);
 }
 
-export function isTypeAnnotation(n: kataw.SyntaxNode): n is kataw.TypeAnnotation {
-    return n.kind === kataw.SyntaxKind.TypeAnnotation;
+export function isTypeAnnotation(n: kataw.SyntaxNode | null | undefined): n is kataw.TypeAnnotation {
+    return !!n && n.kind === kataw.SyntaxKind.TypeAnnotation;
 }
-export function isTypeAlias(n: kataw.SyntaxNode): n is kataw.TypeAlias {
-    return n.kind === kataw.SyntaxKind.TypeAlias;
+export function isTypeAlias(n: kataw.SyntaxNode | null | undefined): n is kataw.TypeAlias {
+    return !!n && n.kind === kataw.SyntaxKind.TypeAlias;
 }
 
 
-export function getBinExprResultType(mergeTypes: TypeMerger["mergeTypes"], leftType: CType, op: kataw.SyntaxKind, rightType: CType) {
+export function getBinExprResultType(mergeTypes: TypeMerger["mergeTypes"], leftType: CType | null, op: kataw.SyntaxKind, rightType: CType | null) {
     if (op === kataw.SyntaxKind.Assign)
         return rightType;
     if (isRelationalOp(op) || isEqualityOp(op) || op === kataw.SyntaxKind.InKeyword || op === kataw.SyntaxKind.InstanceofKeyword)
@@ -324,7 +328,7 @@ export function getBinExprResultType(mergeTypes: TypeMerger["mergeTypes"], leftT
     return null;
 }
 
-export function getUnaryExprResultType(op: kataw.SyntaxKind, operandType: CType) {
+export function getUnaryExprResultType(op: kataw.SyntaxKind, operandType: CType | null) {
     if (op === kataw.SyntaxKind.Negate) { // exclam
         return BooleanVarType;
     } else if (op === kataw.SyntaxKind.Complement) { // tilde
@@ -340,31 +344,33 @@ export function getUnaryExprResultType(op: kataw.SyntaxKind, operandType: CType)
     }
 }
 
-export function toNumberCanBeNaN(t: CType) {
+export function toNumberCanBeNaN(t: CType | null) {
     return t !== null && t !== PointerVarType && t !== NumberVarType && t !== BooleanVarType && !(t instanceof ArrayType && !t.isDynamicArray && t.capacity == 1 && !toNumberCanBeNaN(t.elementType));
 }
 
-export function toPrimitive(t: CType) {
+export function toPrimitive(t: CType | null) {
     return t === null || t === PointerVarType ? t : t === NumberVarType || t === BooleanVarType ? NumberVarType : StringVarType;
 }
 
-export function findParentFunction(node: kataw.SyntaxNode): kataw.FunctionDeclaration | kataw.FunctionExpression {
+export function findParentFunction(node: kataw.SyntaxNode | null | undefined): kataw.FunctionDeclaration | kataw.FunctionExpression | null | undefined {
     let parentFunc = node;
     while (parentFunc && !isFunction(parentFunc))
         parentFunc = parentFunc.parent;
-    return <kataw.FunctionDeclaration | kataw.FunctionExpression>parentFunc;
+    return parentFunc && isFunction(parentFunc) ? parentFunc : null;
 }
 export function findParentSourceFile(node: kataw.SyntaxNode): kataw.RootNode {
-    let parent = node;
-    while (parent.kind !== kataw.SyntaxKind.RootNode)
+    let parent: kataw.SyntaxNode | undefined = node;
+    while (parent && parent.kind !== kataw.SyntaxKind.RootNode)
         parent = parent.parent;
-    return <kataw.RootNode>parent;
+    if (!parent)
+        throw new Error("Syntax node is not attached to a source file.");
+    return parent as kataw.RootNode;
 }
 
 export function getAllFunctionNodesInFunction(node: kataw.FunctionExpression | kataw.FunctionDeclaration) {
     const nodes = [...getChildNodes(node)];
-    const foundFuncNodes = [];
-    let cur: kataw.SyntaxNode;
+    const foundFuncNodes: (kataw.FunctionDeclaration | kataw.FunctionExpression)[] = [];
+    let cur: kataw.SyntaxNode | undefined;
     while (cur = nodes.shift()) {
         if (isFunction(cur)) {
             foundFuncNodes.push(cur);
@@ -379,10 +385,10 @@ export function getAllNodesInFunction(node: kataw.FunctionExpression | kataw.Fun
     let i = 0;
     const nodes = [...getChildNodes(node)];
     while (i < nodes.length) {
-        if (isFunction(nodes[i]))
-            i++;
-        else
-            nodes.push.apply(nodes, getChildNodes(nodes[i++]));
+        const current = nodes[i++];
+        if (!current || isFunction(current))
+            continue;
+        nodes.push.apply(nodes, getChildNodes(current));
     }
 
     return nodes;
@@ -390,8 +396,11 @@ export function getAllNodesInFunction(node: kataw.FunctionExpression | kataw.Fun
 
 const transform = kataw.createTransform();
 export function getChildNodes(node: kataw.SyntaxNode) {
-    const children = [];
-    kataw.visitEachChild(transform, node, (node) => children.push(node));
+    const children: kataw.SyntaxNode[] = [];
+    kataw.visitEachChild(transform, node, child => {
+        if (child)
+            children.push(child);
+    });
     return children;
 }
 
@@ -403,11 +412,11 @@ export function getAllNodesUnder(node: kataw.SyntaxNode) {
     return nodes;
 }
 
-export function isUnder(container: kataw.SyntaxNode, item: kataw.SyntaxNode) {
+export function isUnder(container: kataw.SyntaxNode, item: kataw.SyntaxNode | null | undefined): boolean {
     let parent = item;
     while (parent && parent !== container)
         parent = parent.parent;
-    return parent;
+    return !!parent;
 }
 
 export function getNodeText(node: kataw.SyntaxNode) {

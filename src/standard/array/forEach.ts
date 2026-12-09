@@ -14,8 +14,8 @@ class ArrayForEachResolver implements ITypeExtensionResolver {
         return memberType instanceof ArrayType;
     }
     public argumentTypes(typeHelper: TypeHelper, call: kataw.CallExpression): CType[] {
-        let objType = typeHelper.getCType((<kataw.IndexExpression>call.expression).member);
-        return [new FuncType({ parameterTypes: [NumberVarType, NumberVarType, objType] })];
+        const objType = <ArrayType>typeHelper.getCType((<kataw.IndexExpression>call.expression).member);
+        return [new FuncType({ parameterTypes: [objType.elementType, NumberVarType, objType] })];
     }
     public returnType(typeHelper: TypeHelper, call: kataw.CallExpression) {
         return NumberVarType;
@@ -47,7 +47,7 @@ class CArrayForEach extends CTemplateBase implements IScope {
     public root: CProgram;
     public variables: CVariable[] = [];
     public statements: CStatementList<CExpression> = new CStatementList<CExpression>();
-    public iteratorFnAccess: CElementAccess = null;
+    public iteratorFnAccess: CElementAccess | null = null;
     public iteratorVarName: string;
     public arraySize: string = '';
     public topExpressionOfStatement: boolean;
@@ -64,7 +64,7 @@ class CArrayForEach extends CTemplateBase implements IScope {
         let objType = <ArrayType>scope.root.typeHelper.getCType(propAccess.member);
 
         this.varAccess = CodeTemplateFactory.templateToString(new CElementAccess(scope, propAccess.member));
-        this.topExpressionOfStatement = call.parent.kind === kataw.SyntaxKind.ExpressionStatement;
+        this.topExpressionOfStatement = call.parent?.kind === kataw.SyntaxKind.ExpressionStatement;
         this.iteratorVarName = scope.root.symbolsHelper.addIterator(call);
         this.arraySize = objType.isDynamicArray ? this.varAccess + "->size" : objType.capacity + "";
         const iteratorFunc = <kataw.FunctionExpression>call.argumentList.elements[0];
@@ -74,6 +74,7 @@ class CArrayForEach extends CTemplateBase implements IScope {
         iteratorFunc.contents.functionStatementList.statements.forEach(s => this.statements.push(CodeTemplateFactory.createForNode(this, s)));
         this.variables.push(new CVariable(scope, this.paramName, objType.elementType));
 
+        // TODO: support other 2 parameters - index and array
     }
 
 }

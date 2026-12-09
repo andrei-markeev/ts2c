@@ -5,15 +5,12 @@ import { NumberVarType } from '../../types/ctypes';
 import { IScope } from '../../program';
 import { CExpression } from '../../nodes/expressions';
 import { TypeHelper } from '../../types/typehelper';
-import { SymbolInfo, SymbolsHelper } from '../../symbols';
+import { SymbolsHelper } from '../../symbols';
 
 @GlobalSymbolResolver
 class ParseIntResolver implements IGlobalSymbolResolver {
-    parseIntSymbol: SymbolInfo;
-    symbolHelper: SymbolsHelper;
     public addSymbols(rootId: number, symbolHelper: SymbolsHelper): void {
-        this.symbolHelper = symbolHelper;
-        this.parseIntSymbol = symbolHelper.registerSyntheticSymbol(rootId, null, 'parseInt', this);
+        symbolHelper.registerSyntheticSymbol(rootId, undefined, 'parseInt', this);
     }
     public returnType(typeHelper: TypeHelper, call: kataw.CallExpression) {
         return NumberVarType;

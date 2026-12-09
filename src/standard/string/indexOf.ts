@@ -38,12 +38,12 @@ class StringIndexOfResolver implements ITypeExtensionResolver {
 class CStringIndexOf extends CTemplateBase
 {
     public topExpressionOfStatement: boolean;
-    public arg1: CExpression;
-    public stringAccess: CElementAccess;
+    public arg1: CExpression = '';
+    public stringAccess: CElementAccess | null = null;
     constructor(scope: IScope, call: kataw.CallExpression) {
         super();
         let propAccess = <kataw.IndexExpression>call.expression;
-        this.topExpressionOfStatement = call.parent.kind === kataw.SyntaxKind.ExpressionStatement;
+        this.topExpressionOfStatement = call.parent?.kind === kataw.SyntaxKind.ExpressionStatement;
         if (!this.topExpressionOfStatement) {
             if (call.argumentList.elements.length == 1) {
                 this.stringAccess = new CElementAccess(scope, propAccess.member);

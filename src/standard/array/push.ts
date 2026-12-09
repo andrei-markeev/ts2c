@@ -55,7 +55,7 @@ class ArrayPushResolver implements ITypeExtensionResolver {
 class CArrayPush extends CTemplateBase {
     public topExpressionOfStatement: boolean;
     public tempVarName: string = '';
-    public arrayAccess: CArrayAccess = null;
+    public arrayAccess: CArrayAccess | null = null;
     public pushValues: CPushValue[] = [];
     public isUniversalVar: boolean = false;
     constructor(scope: IScope, call: kataw.CallExpression) {
@@ -64,10 +64,11 @@ class CArrayPush extends CTemplateBase {
         const type = scope.root.typeHelper.getCType(propAccess.member);
         this.isUniversalVar = type === UniversalVarType;
         const argIsUniversalVar = type === UniversalVarType || type instanceof ArrayType && type.elementType === UniversalVarType;
-        this.arrayAccess = new CArrayAccess(scope, propAccess.member);
+        const arrayAccess = new CArrayAccess(scope, propAccess.member);
+        this.arrayAccess = arrayAccess;
         const args = call.argumentList.elements.map(a => argIsUniversalVar ? new CAsUniversalVar(scope, a) : CodeTemplateFactory.createForNode(scope, a));
-        this.pushValues = args.map(a => new CPushValue(scope, this.arrayAccess, type === UniversalVarType, a));
-        this.topExpressionOfStatement = call.parent.kind === kataw.SyntaxKind.ExpressionStatement;
+        this.pushValues = args.map(a => new CPushValue(scope, arrayAccess, type === UniversalVarType, a));
+        this.topExpressionOfStatement = call.parent?.kind === kataw.SyntaxKind.ExpressionStatement;
         if (!this.topExpressionOfStatement) {
             this.tempVarName = scope.root.symbolsHelper.addTemp(propAccess, "arr_size");
             scope.variables.push(new CVariable(scope, this.tempVarName, NumberVarType));

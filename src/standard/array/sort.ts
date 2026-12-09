@@ -49,7 +49,7 @@ class ArraySortResolver implements ITypeExtensionResolver {
 {/if}`)
 class CArraySort extends CTemplateBase {
     public topExpressionOfStatement: boolean;
-    public varAccess: CElementAccess = null;
+    public varAccess: CElementAccess | null = null;
     public arrayOfInts: boolean = false;
     public arrayOfStrings: boolean = false;
     constructor(scope: IScope, call: kataw.CallExpression) {
@@ -57,7 +57,7 @@ class CArraySort extends CTemplateBase {
         let propAccess = <kataw.IndexExpression>call.expression;
         let type = <ArrayType>scope.root.typeHelper.getCType(propAccess.member);
         this.varAccess = new CElementAccess(scope, propAccess.member);
-        this.topExpressionOfStatement = call.parent.kind === kataw.SyntaxKind.ExpressionStatement;
+        this.topExpressionOfStatement = call.parent?.kind === kataw.SyntaxKind.ExpressionStatement;
         this.arrayOfInts = type.elementType == NumberVarType;
         this.arrayOfStrings = type.elementType == StringVarType;
 

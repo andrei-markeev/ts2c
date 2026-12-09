@@ -11,7 +11,7 @@ import { getNodeText } from '../../types/utils';
 
 @StandardCallResolver('match')
 export class StringMatchResolver implements ITypeExtensionResolver {
-    name: 'StringMatchResolver';
+    name = 'StringMatchResolver';
     public matchesNode(memberType: CType) {
         return memberType === StringVarType;
     }
@@ -28,7 +28,7 @@ export class StringMatchResolver implements ITypeExtensionResolver {
         return new CStringMatch(scope, node);
     }
     public needsDisposal(typeHelper: TypeHelper, node: kataw.CallExpression) {
-        return node.parent.kind !== kataw.SyntaxKind.ExpressionStatement;
+        return node.parent?.kind !== kataw.SyntaxKind.ExpressionStatement;
     }
     public getTempVarName(typeHelper: TypeHelper, node: kataw.CallExpression) {
         return "match_array";
@@ -53,22 +53,25 @@ export class StringMatchResolver implements ITypeExtensionResolver {
 class CStringMatch extends CTemplateBase
 {
     public topExpressionOfStatement: boolean = false;
-    public regexVar: CExpression;
-    public argAccess: CElementAccess;
-    public matchArrayVarName: string;
-    public gcVarName: string = null;
+    public regexVar: CExpression = '';
+    public argAccess: CElementAccess | null = null;
+    public matchArrayVarName: string = '';
+    public gcVarName: string | null = null;
     constructor(scope: IScope, call: kataw.CallExpression) {
         super();
         scope.root.headerFlags.str_substring = true;
         let propAccess = <kataw.IndexExpression>call.expression;
-        this.topExpressionOfStatement = call.parent.kind === kataw.SyntaxKind.ExpressionStatement;
+        this.topExpressionOfStatement = call.parent?.kind === kataw.SyntaxKind.ExpressionStatement;
 
         if (!this.topExpressionOfStatement) {
             if (call.argumentList.elements.length == 1) {
                 this.argAccess = new CElementAccess(scope, propAccess.member);
                 this.regexVar = CodeTemplateFactory.createForNode(scope, call.argumentList.elements[0]);
                 this.gcVarName = scope.root.memoryManager.getGCVariableForNode(call);
-                this.matchArrayVarName = scope.root.memoryManager.getReservedTemporaryVarName(call);
+                const matchArrayVarName = scope.root.memoryManager.getReservedTemporaryVarName(call);
+                if (matchArrayVarName === null)
+                    throw new Error("Temporary variable was not reserved by memory manager for String.match!");
+                this.matchArrayVarName = matchArrayVarName;
                 if (!scope.root.memoryManager.variableWasReused(call))
                     scope.variables.push(new CVariable(scope, this.matchArrayVarName, new ArrayType(StringVarType, 0, true)));
                 scope.root.headerFlags.regex_match = true;

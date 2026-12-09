@@ -27,7 +27,7 @@ class ArraySpliceResolver implements ITypeExtensionResolver {
     public needsDisposal(typeHelper: TypeHelper, node: kataw.CallExpression) {
         // if parent is expression statement, then this is the top expression
         // and thus return value is not used, so the temporary variable will not be created
-        return node.parent.kind !== kataw.SyntaxKind.ExpressionStatement;
+        return node.parent?.kind !== kataw.SyntaxKind.ExpressionStatement;
     }
     public getTempVarName(typeHelper: TypeHelper, node: kataw.CallExpression) {
         return "tmp_removed_values";
@@ -57,9 +57,9 @@ class ArraySpliceResolver implements ITypeExtensionResolver {
 {/if}`)
 class CArraySplice extends CTemplateBase {
     public topExpressionOfStatement: boolean;
-    public tempVarName: string = '';
-    public iteratorVarName: string;
-    public varAccess: CElementAccess = null;
+    public tempVarName: string | null = null;
+    public iteratorVarName: string = '';
+    public varAccess: CElementAccess | null = null;
     public startPosArg: CExpression;
     public deleteCountArg: CExpression;
     public insertValues: CInsertValue[] = [];
@@ -67,14 +67,17 @@ class CArraySplice extends CTemplateBase {
     constructor(scope: IScope, call: kataw.CallExpression) {
         super();
         let propAccess = <kataw.IndexExpression>call.expression;
-        this.varAccess = new CElementAccess(scope, propAccess.member);
+        const varAccess = new CElementAccess(scope, propAccess.member);
+        this.varAccess = varAccess;
         let args = call.argumentList.elements.map(a => CodeTemplateFactory.createForNode(scope, a));
         this.startPosArg = args[0];
         this.deleteCountArg = args[1];
-        this.topExpressionOfStatement = call.parent.kind === kataw.SyntaxKind.ExpressionStatement;
+        this.topExpressionOfStatement = call.parent?.kind === kataw.SyntaxKind.ExpressionStatement;
 
         if (!this.topExpressionOfStatement) {
             this.tempVarName = scope.root.memoryManager.getReservedTemporaryVarName(call);
+            if (!this.tempVarName)
+                throw new Error("Temporary variable was not reserved by memory manager for Array.splice!")
             let type = scope.root.typeHelper.getCType(propAccess.member);
             if (!scope.root.memoryManager.variableWasReused(call))
                 scope.variables.push(new CVariable(scope, this.tempVarName, type));
@@ -82,7 +85,7 @@ class CArraySplice extends CTemplateBase {
             scope.variables.push(new CVariable(scope, this.iteratorVarName, NumberVarType));
         }
         if (call.argumentList.elements.length > 2) {
-            this.insertValues = args.slice(2).reverse().map(a => new CInsertValue(scope, this.varAccess, this.startPosArg, a));
+            this.insertValues = args.slice(2).reverse().map(a => new CInsertValue(scope, varAccess, this.startPosArg, a));
             scope.root.headerFlags.array_insert = true;
         }
         if (isNumericLiteral(call.argumentList.elements[1])) {

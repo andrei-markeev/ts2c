@@ -18,7 +18,7 @@ export interface SymbolInfo {
 
 export interface SymbolScope {
     symbols: Record<string, SymbolInfo>;
-    parent: SymbolScope;
+    parent: SymbolScope | undefined;
     start: number;
     end: number;
 }
@@ -63,7 +63,10 @@ export class SymbolsHelper {
             exported: exported === true
         };
         node.symbol = symbol;
-        this.findSymbolScope(node).symbols[path] = symbol;
+        const scope = this.findSymbolScope(node);
+        if (!scope)
+            throw new Error(`Scope for node ${node.id} was not found when registering symbol ${path}`);
+        scope.symbols[path] = symbol;
         if (exported === true) {
             if (!this.exportedSymbols[node.rootId])
                 this.exportedSymbols[node.rootId] = [];
@@ -71,7 +74,7 @@ export class SymbolsHelper {
         }
     }
 
-    public registerSyntheticSymbol(rootId: number, parentSymbol: SymbolInfo | null, name: string, resolver?: IGlobalSymbolResolver) {
+    public registerSyntheticSymbol(rootId: number, parentSymbol: SymbolInfo | undefined, name: string, resolver?: IGlobalSymbolResolver) {
         let symbolPath = name;
         if (parentSymbol)
             symbolPath = parentSymbol.id + ":" + symbolPath;
@@ -87,7 +90,10 @@ export class SymbolsHelper {
             exported: false
         };
 
-        this.scopes[rootId][0].symbols[symbolPath] = symbol;
+        const scope = this.scopes[rootId]?.[0];
+        if (!scope)
+            throw new Error(`Root scope was not found when registering synthetic symbol ${symbolPath}`);
+        scope.symbols[symbolPath] = symbol;
         if (resolver)
             this.globalSymbolsWithResolvers.push(symbol);
 
@@ -118,7 +124,10 @@ export class SymbolsHelper {
     }
 
     public insertExistingSymbolIntoScope(node: kataw.Identifier, symbol: SymbolInfo) {
-        this.findSymbolScope(node).symbols[node.text] = symbol;
+        const scope = this.findSymbolScope(node);
+        if (!scope)
+            throw new Error(`Scope for node ${node.id} was not found when adding existing symbol ${node.text}`);
+        scope.symbols[node.text] = symbol;
 
         if (symbol.references.indexOf(node) === -1)
             symbol.references.push(node);
@@ -142,14 +151,14 @@ export class SymbolsHelper {
         return found;
     }
 
-    private getSymbolPath(node: kataw.SyntaxNode) {
-        let parentSymbol: SymbolInfo = null;
+    private getSymbolPath(node: kataw.SyntaxNode): [string | undefined, SymbolInfo | undefined] {
+        let parentSymbol: SymbolInfo | undefined;
         let mustHaveParent = false;
         if (isPropertyDefinition(node.parent) && node.parent.left === node) {
             mustHaveParent = true;
             let propDefinitionList = <kataw.PropertyDefinitionList>node.parent.parent;
             if (!isObjectLiteral(propDefinitionList.parent))
-                return [null, null];
+                return [undefined, undefined];
             let objLiteralParent = propDefinitionList.parent.parent;
             if (isVariableDeclaration(objLiteralParent))
                 parentSymbol = this.getSymbolAtLocation(objLiteralParent.binding);
@@ -158,10 +167,10 @@ export class SymbolsHelper {
             else if (isEqualsExpression(objLiteralParent) && kataw.isIdentifier(objLiteralParent.left))
                 parentSymbol = this.getSymbolAtLocation(objLiteralParent.left);
             else
-                return [null, null];
+                return [undefined, undefined];
         } else if (isFieldPropertyAccess(node.parent) && node.parent.expression === node) {
             mustHaveParent = true;
-            parentSymbol = kataw.isIdentifier(node.parent.member) && this.getSymbolAtLocation(node.parent.member);
+            parentSymbol = kataw.isIdentifier(node.parent.member) ? this.getSymbolAtLocation(node.parent.member) : undefined;
         } else if (isFieldPropertyAccess(node)) {
             mustHaveParent = true;
             parentSymbol = this.getSymbolAtLocation(node.member);
@@ -169,16 +178,16 @@ export class SymbolsHelper {
         }
 
         if (mustHaveParent && !parentSymbol) {
-            return [null, null];
+            return [undefined, undefined];
         }
 
-        let symbolPath = null;
+        let symbolPath: string | undefined;
         if (kataw.isIdentifier(node))
             symbolPath = node.text;
         else if (isStringLiteral(node))
             symbolPath = node.text;
         else
-            return [null, null];
+            return [undefined, undefined];
 
         if (parentSymbol)
             symbolPath = parentSymbol.id + ":" + symbolPath;
@@ -206,12 +215,12 @@ export class SymbolsHelper {
         if (!symbol.valueDeclaration)
             return true;
         const scope = this.findSymbolScope(symbol.valueDeclaration);
-        return !scope.parent;
+        return !scope?.parent;
     }
 
     public addStandardSymbols(rootId: number) {
-        this.registerSyntheticSymbol(rootId, null, 'NaN');
-        this.registerSyntheticSymbol(rootId, null, 'undefined');
+        this.registerSyntheticSymbol(rootId, undefined, 'NaN');
+        this.registerSyntheticSymbol(rootId, undefined, 'undefined');
     }
 
     public renameConflictingSymbols() {
@@ -226,7 +235,7 @@ export class SymbolsHelper {
                             newName = path + "_" + i;
                             i++;
                         }
-                        scope.symbols[path] = undefined;
+                        delete scope.symbols[path];
                         scope.symbols[newName] = symb;
                         symb.conflict = false;
                         for (const ref of symb.references)
@@ -328,7 +337,7 @@ export class SymbolsHelper {
         return userStructCode;
     }
 
-    private symbolOrTempVarExists(scopeId: string | number, scopeNode: kataw.SyntaxNode, varName: string) {
+    private symbolOrTempVarExists(scopeId: string | number, scopeNode: kataw.SyntaxNode | null | undefined, varName: string) {
         return this.temporaryVariables[scopeId].indexOf(varName) > -1
             || scopeNode && this.getSymbolByPath(scopeNode, varName) !== undefined
             || scopeNode && this.scopes[scopeNode.rootId][0].symbols[varName] !== undefined;

@@ -11,18 +11,18 @@ export interface IDisposalStrategy {
 }
 
 export interface IResolver<C extends kataw.CallExpression> {
-    objectType?(s: TypeHelper, n: C): CType;
-    argumentTypes?(s: TypeHelper, n: C): CType[];
-    returnType(s: TypeHelper, n: C): CType;
+    objectType?(s: TypeHelper, n: C): CType | null;
+    argumentTypes?(s: TypeHelper, n: C): (CType | null)[];
+    returnType(s: TypeHelper, n: C): CType | null;
     needsDisposal(s: TypeHelper, n: C): boolean;
-    getTempVarName(s: TypeHelper, n: C): string;
+    getTempVarName(s: TypeHelper, n: C): string | null;
     createTemplate(s: IScope, n: C): CTemplateBase;
-    getEscapeNode(s: TypeHelper, n: C): kataw.SyntaxNode;
+    getEscapeNode(s: TypeHelper, n: C): kataw.SyntaxNode | null;
     getResultDisposal?(s: TypeHelper, n: C): IDisposalStrategy | null;
 }
 
 export interface ITypeExtensionResolver extends IResolver<MaybeStandardCall> {
-    matchesNode(memberType: CType, options?: IResolverMatchOptions): boolean;
+    matchesNode(memberType: CType | null, options?: IResolverMatchOptions): boolean;
 }
 
 export interface IGlobalSymbolResolver extends IResolver<kataw.CallExpression> {
@@ -141,7 +141,7 @@ export class StandardCallHelper {
     }
 }
 
-export function canBeStandardCall(memberType: CType, stringPropName: string) {
+export function canBeStandardCall(memberType: CType | null, stringPropName: string) {
     if (StandardResolversByPropName[stringPropName] === undefined)
         return false;
     for (const resolver of StandardResolversByPropName[stringPropName]) {

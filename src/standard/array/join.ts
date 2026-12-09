@@ -8,7 +8,6 @@ import { CExpression } from '../../nodes/expressions';
 import { CString } from '../../nodes/literals';
 import { CArraySize, CSimpleElementAccess, CArrayAccess } from '../../nodes/elementaccess';
 import { TypeHelper } from '../../types/typehelper';
-import { CAsUniversalVar } from '../../nodes/typeconvert';
 
 @StandardCallResolver('join', 'toString')
 class ArrayJoinResolver implements ITypeExtensionResolver {
@@ -27,7 +26,7 @@ class ArrayJoinResolver implements ITypeExtensionResolver {
     public needsDisposal(typeHelper: TypeHelper, node: kataw.CallExpression) {
         // if parent is expression statement, then this is the top expression
         // and thus return value is not used, so the temporary variable will not be created
-        return node.parent.kind !== kataw.SyntaxKind.ExpressionStatement;
+        return node.parent?.kind !== kataw.SyntaxKind.ExpressionStatement;
     }
     public getTempVarName(typeHelper: TypeHelper, node: kataw.CallExpression) {
         return "tmp_joined_string";
@@ -55,17 +54,17 @@ class ArrayJoinResolver implements ITypeExtensionResolver {
 {/if}`)
 class CArrayJoin extends CTemplateBase {
     public topExpressionOfStatement: boolean;
-    public tempVarName: string = '';
-    public iteratorVarName: string;
-    public separator: CExpression;
-    public arrayAccess: CArrayAccess = null;
-    public arraySize: CArraySize;
-    public arrayElement: CSimpleElementAccess;
-    public calculatedStringLength: CCalculateStringSize;
-    public strcatElement: CStrCatElement;
+    public tempVarName: string | null = null;
+    public iteratorVarName: string = '';
+    public separator: CExpression = '';
+    public arrayAccess: CArrayAccess | null = null;
+    public arraySize: CArraySize | null = null;
+    public arrayElement: CSimpleElementAccess | null = null;
+    public calculatedStringLength: CCalculateStringSize | null = null;
+    public strcatElement: CStrCatElement | null = null;
     constructor(scope: IScope, call: kataw.CallExpression) {
         super();
-        this.topExpressionOfStatement = call.parent.kind === kataw.SyntaxKind.ExpressionStatement;
+        this.topExpressionOfStatement = call.parent?.kind === kataw.SyntaxKind.ExpressionStatement;
 
         if (!this.topExpressionOfStatement) {
             let propAccess = <kataw.IndexExpression>call.expression;
@@ -81,6 +80,10 @@ class CArrayJoin extends CTemplateBase {
             this.arrayElement = new CSimpleElementAccess(scope, type, this.arrayAccess, this.iteratorVarName);
 
             this.tempVarName = scope.root.memoryManager.getReservedTemporaryVarName(call);
+            
+            if (this.tempVarName === null)
+                throw new Error("Temporary variable was not reserved by memory manager for Array.join!");
+
             if (!scope.root.memoryManager.variableWasReused(call))
                 scope.variables.push(new CVariable(scope, this.tempVarName, "char *"));
             this.strcatElement = new CStrCatElement(scope, type.elementType, this.arrayElement, this.tempVarName, call);
@@ -154,7 +157,7 @@ class CStrCatElement {
     1
 {/if}`)
 class CCalculateStringSize {
-    public lengthVarName: string;
+    public lengthVarName: string = '';
     public arrayOfStrings: boolean;
     public arrayOfNumbers: boolean;
     public arrayCapacity: string;

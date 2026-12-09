@@ -23,7 +23,7 @@ class StringCharAtResolver implements ITypeExtensionResolver {
     public needsDisposal(typeHelper: TypeHelper, node: kataw.CallExpression) {
         // if parent is expression statement, then this is the top expression
         // and thus return value is not used, so the temporary variable will not be created
-        return node.parent.kind !== kataw.SyntaxKind.ExpressionStatement;
+        return node.parent?.kind !== kataw.SyntaxKind.ExpressionStatement;
     }
     public getTempVarName(typeHelper: TypeHelper, node: kataw.CallExpression) {
         return "char_at";
@@ -46,20 +46,23 @@ class StringCharAtResolver implements ITypeExtensionResolver {
 {/if}`)
 class CStringCharAt extends CTemplateBase {
     public topExpressionOfStatement: boolean;
-    public varAccess: CElementAccess = null;
-    public start: CExpression = null;
-    public tempVarName: string;
+    public varAccess: CElementAccess | null = null;
+    public start: CExpression | null = null;
+    public tempVarName: string = '';
     constructor(scope: IScope, call: kataw.CallExpression) {
         super();
         let propAccess = <kataw.IndexExpression>call.expression;
         this.varAccess = new CElementAccess(scope, propAccess.member);
-        this.topExpressionOfStatement = call.parent.kind === kataw.SyntaxKind.ExpressionStatement;
+        this.topExpressionOfStatement = call.parent?.kind === kataw.SyntaxKind.ExpressionStatement;
 
         if (!this.topExpressionOfStatement) {
             if (call.argumentList.elements.length == 0) {
                 console.log("Error in " + getNodeText(call) + ". Parameter expected!");
             } else {
-                this.tempVarName = scope.root.memoryManager.getReservedTemporaryVarName(call);
+                const tempVarName = scope.root.memoryManager.getReservedTemporaryVarName(call);
+                if (tempVarName === null)
+                    throw new Error("Temporary variable was not reserved by memory manager for String.charAt!");
+                this.tempVarName = tempVarName;
                 if (!scope.root.memoryManager.variableWasReused(call))
                     scope.variables.push(new CVariable(scope, this.tempVarName, StringVarType));
                 this.start = CodeTemplateFactory.createForNode(scope, call.argumentList.elements[0]);

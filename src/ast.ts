@@ -10,7 +10,7 @@ export let astInfo = {
     nextNodeId: 1
 }
 
-export function collectSymbolsAndTransformAst(rootNode: kataw.RootNode, entryFileName: string | undefined, symbolsHelper: SymbolsHelper) {
+export function collectSymbolsAndTransformAst(rootNode: kataw.RootNode, entryFileName: string, symbolsHelper: SymbolsHelper) {
     rootNode.id = astInfo.nextNodeId++;
     rootNode.rootId = rootNode.id;
 
@@ -19,7 +19,7 @@ export function collectSymbolsAndTransformAst(rootNode: kataw.RootNode, entryFil
     addStandardCallSymbols(rootNode.id, symbolsHelper);
 
     const fileSystem = getFileSystemWrapper();
-    const rootDir = fileSystem.path.dirname(entryFileName);
+    const rootDir = fileSystem?.path.dirname(entryFileName) || "";
     let curDir = rootDir;
 
     const nodes: kataw.SyntaxNode[] = [rootNode];
@@ -28,7 +28,9 @@ export function collectSymbolsAndTransformAst(rootNode: kataw.RootNode, entryFil
     const rootInfo = [{ rootId: rootNode.id, fileName: entryFileName }];
     const transform = kataw.createTransform();
     const createVisitor = (parent: kataw.SyntaxNode) => {
-        return (n: kataw.SyntaxNode) => {
+        return (n: kataw.SyntaxNode | null) => {
+            if (!n)
+                return;
             n.parent = parent;
             n.rootId = rootInfo[0].rootId;
             n.id = astInfo.nextNodeId++;
@@ -36,10 +38,10 @@ export function collectSymbolsAndTransformAst(rootNode: kataw.RootNode, entryFil
 
             if (kataw.isIdentifier(n)) {
                 if (isFunctionDeclaration(n.parent) && n.parent.name === n) {
-                    const exported = n.parent.parent.kind === kataw.SyntaxKind.ExportDeclaration;
+                    const exported = n.parent.parent!.kind === kataw.SyntaxKind.ExportDeclaration;
                     symbolsHelper.registerSymbol(n, exported);
                 } else if (isVariableDeclaration(n.parent) && n.parent.binding === n) {
-                    const exported = n.parent.parent.parent.parent.kind === kataw.SyntaxKind.ExportDeclaration;
+                    const exported = n.parent.parent!.parent!.parent!.kind === kataw.SyntaxKind.ExportDeclaration;
                     symbolsHelper.registerSymbol(n, exported);
                 } else if (n.parent.kind === kataw.SyntaxKind.FormalParameterList)
                     symbolsHelper.registerSymbol(n);
@@ -51,22 +53,22 @@ export function collectSymbolsAndTransformAst(rootNode: kataw.RootNode, entryFil
                     symbolsHelper.addToExportedSymbols(n);
                 else if (n.parent.kind === kataw.SyntaxKind.ImportSpecifier) {
                     const specifier = <kataw.ImportSpecifier>n.parent;
-                    const importDecl = <kataw.ImportDeclaration>n.parent.parent.parent.parent.parent;
-                    const moduleNameNode = importDecl.fromClause.from;
+                    const importDecl = <kataw.ImportDeclaration>n.parent.parent!.parent!.parent!.parent!;
+                    const moduleNameNode = importDecl.fromClause?.from;
                     const moduleName = isStringLiteral(moduleNameNode) ? moduleNameNode.text : null;
 
-                    const filePaths = getPossibleFilePaths(rootDir, curDir, moduleName);
+                    const filePaths = moduleName && fileSystem ? getPossibleFilePaths(fileSystem, rootDir, curDir, moduleName) : [];
                     let moduleRootNodeFound = false;
                     for (const filePath of filePaths) {
                         const moduleRootNodeId = loaded[filePath];
                         if (typeof moduleRootNodeId === 'number') {
                             const exports = symbolsHelper.exportedSymbols[moduleRootNodeId];
-                            const exportName = specifier.name ? specifier.name.text : specifier.binding.text;
-                            const found = exports?.find(e => e.valueDeclaration.text === exportName);
+                            const exportName = specifier.name ? specifier.name.text : specifier.binding!.text;
+                            const found = exports?.find(e => e.valueDeclaration?.text === exportName);
                             if (!found)
                                 console.warn('Symbol with name ' + exportName + ' was not found among module ' + filePath + ' exports.');
                             else
-                                symbolsHelper.insertExistingSymbolIntoScope(specifier.binding, found);
+                                symbolsHelper.insertExistingSymbolIntoScope(specifier.binding!, found);
                             moduleRootNodeFound = true;
                             break;
                         }
@@ -99,16 +101,18 @@ export function collectSymbolsAndTransformAst(rootNode: kataw.RootNode, entryFil
                 // convert import to variable declaration
                 // if it's module specifier only, then ignore export statements
                 const importDecl = <kataw.ImportDeclaration>n;
-                const moduleNameNode = importDecl.moduleSpecifier || importDecl.fromClause.from;
+                const moduleNameNode = importDecl.moduleSpecifier || importDecl.fromClause?.from;
                 if (isStringLiteral(moduleNameNode)) {
                     const moduleName = moduleNameNode.text;
-                    if (fileSystem === null)
+                    if (!fileSystem)
                         console.error('File system is not supported in this environment! Skipping import of ' + moduleName);
                     else {
-                        const filePaths = getPossibleFilePaths(rootDir, curDir, moduleName)
+                        const filePaths = getPossibleFilePaths(fileSystem, rootDir, curDir, moduleName)
 
                         while (filePaths.length > 0) {
                             const filePath = filePaths.shift();
+                            if (!filePath)
+                                continue;
                             if (loaded[filePath])
                                 continue;
                             

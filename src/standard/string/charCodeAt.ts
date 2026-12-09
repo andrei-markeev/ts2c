@@ -43,12 +43,12 @@ class StringCharCodeAtResolver implements ITypeExtensionResolver {
 class CStringSearch extends CTemplateBase
 {
     public topExpressionOfStatement: boolean;
-    public strAccess: CElementAccess;
-    public position: CExpression;
+    public strAccess: CElementAccess | null = null;
+    public position: CExpression = '';
     constructor(scope: IScope, call: kataw.CallExpression) {
         super();
         let propAccess = <kataw.IndexExpression>call.expression;
-        this.topExpressionOfStatement = call.parent.kind === kataw.SyntaxKind.ExpressionStatement;
+        this.topExpressionOfStatement = call.parent?.kind === kataw.SyntaxKind.ExpressionStatement;
         if (!this.topExpressionOfStatement) {
             if (call.argumentList.elements.length == 1) {
                 this.strAccess = new CElementAccess(scope, propAccess.member);

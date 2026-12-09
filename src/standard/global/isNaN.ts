@@ -5,15 +5,12 @@ import { BooleanVarType, UniversalVarType } from '../../types/ctypes';
 import { IScope } from '../../program';
 import { CAsUniversalVar } from '../../nodes/typeconvert';
 import { TypeHelper } from '../../types/typehelper';
-import { SymbolInfo, SymbolsHelper } from '../../symbols';
+import { SymbolsHelper } from '../../symbols';
 
 @GlobalSymbolResolver
 class IsNaNResolver implements IGlobalSymbolResolver {
-    isNaNSymbol: SymbolInfo;
-    symbolHelper: SymbolsHelper;
     public addSymbols(rootId: number, symbolHelper: SymbolsHelper): void {
-        this.symbolHelper = symbolHelper;
-        this.isNaNSymbol = symbolHelper.registerSyntheticSymbol(rootId, null, 'isNaN', this);
+        symbolHelper.registerSyntheticSymbol(rootId, undefined, 'isNaN', this);
     }
     public argumentTypes(typeHelper: TypeHelper, call: kataw.CallExpression) {
         return [ UniversalVarType ];
@@ -37,7 +34,7 @@ class IsNaNResolver implements IGlobalSymbolResolver {
 
 @CodeTemplate(`js_var_isnan({argument})`)
 class CIsNaN extends CTemplateBase {
-    public argument: CAsUniversalVar = null;
+    public argument: CAsUniversalVar | null = null;
     constructor(scope: IScope, call: kataw.CallExpression) {
         super();
         this.argument = new CAsUniversalVar(scope, call.argumentList.elements[0]);

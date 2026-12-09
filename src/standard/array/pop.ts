@@ -46,7 +46,7 @@ class ArrayPopResolver implements ITypeExtensionResolver {
     ARRAY_POP({varAccess})
 {/if}`)
 class CArrayPop extends CTemplateBase {
-    public varAccess: CElementAccess = null;
+    public varAccess: CElementAccess | null = null;
     public isUniversalVar = false;
     constructor(scope: IScope, call: kataw.CallExpression) {
         super();

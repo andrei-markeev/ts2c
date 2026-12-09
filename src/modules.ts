@@ -1,7 +1,4 @@
-import { getFileSystemWrapper } from "./fs";
-
-export function getPossibleFilePaths(rootDir: string, curDir: string, moduleName: string) {
-    const fileSystem = getFileSystemWrapper();
+export function getPossibleFilePaths(fileSystem: { path: { join: (...paths: string[]) => string } }, rootDir: string, curDir: string, moduleName: string) {
     let filePaths: string[] = [];
     if (moduleName.startsWith('.'))
         filePaths.push(

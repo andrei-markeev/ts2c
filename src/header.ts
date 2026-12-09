@@ -26,7 +26,7 @@ import { getNodeText, isFunctionDeclaration, isVariableDeclaration } from './typ
 #endif
 `)
 export class CHeader {
-    public parent: IScope = null;
+    public parent: IScope | null = null;
     public headerId: string = "";
     public unsupported: string[] = [];
     public userStructs: { name: string, properties: CVariable[] }[] = [];
@@ -38,12 +38,16 @@ export class CHeader {
         this.initFunctionName = this.symbolsHelper.initFunctions[rootNode.id];
         const exportedSymbols = this.symbolsHelper.exportedSymbols[rootNode.id];
         for (const symbol of exportedSymbols) {
-            if (isVariableDeclaration(symbol.valueDeclaration.parent))
-                this.variables.push(new CVariable(scope, symbol.valueDeclaration.text, symbol.valueDeclaration, { removeStorageSpecifier: true }));
-            else if (isFunctionDeclaration(symbol.valueDeclaration.parent))
-                this.functionPrototypes.push(new CFunctionPrototype(scope, symbol.valueDeclaration.parent));
+            const decl = symbol.valueDeclaration;
+            if (!decl)
+                throw new Error("Symbol declaration not found!");
+
+            if (isVariableDeclaration(decl.parent))
+                this.variables.push(new CVariable(scope, decl.text, decl, { removeStorageSpecifier: true }));
+            else if (isFunctionDeclaration(decl.parent))
+                this.functionPrototypes.push(new CFunctionPrototype(scope, decl.parent));
             else
-                this.unsupported.push(getNodeText(symbol.valueDeclaration.parent));
+                this.unsupported.push(getNodeText(decl.parent!));
         }
     }
 }

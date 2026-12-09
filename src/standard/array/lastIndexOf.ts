@@ -56,16 +56,16 @@ class ArrayLastIndexOfResolver implements ITypeExtensionResolver {
 class CArrayLastIndexOf extends CTemplateBase {
     public topExpressionOfStatement: boolean;
     public tempVarName: string = '';
-    public iteratorVarName: string;
-    public comparison: CBinaryExpression;
+    public iteratorVarName: string = '';
+    public comparison: CBinaryExpression | null = null;
     public staticArraySize: string = '';
-    public varAccess: CElementAccess = null;
+    public varAccess: CElementAccess | null = null;
     constructor(scope: IScope, call: kataw.CallExpression) {
         super();
         let propAccess = <kataw.IndexExpression>call.expression;
         let objType = <ArrayType>scope.root.typeHelper.getCType(propAccess.member);
         this.varAccess = new CElementAccess(scope, propAccess.member);
-        this.topExpressionOfStatement = call.parent.kind === kataw.SyntaxKind.ExpressionStatement;
+        this.topExpressionOfStatement = call.parent?.kind === kataw.SyntaxKind.ExpressionStatement;
 
         if (!this.topExpressionOfStatement) {
             this.tempVarName = scope.root.symbolsHelper.addTemp(propAccess, "arr_pos");

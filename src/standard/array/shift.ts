@@ -50,7 +50,7 @@ class ArrayShiftResolver implements ITypeExtensionResolver {
 class CArrayShift extends CTemplateBase {
     public topExpressionOfStatement: boolean;
     public tempVarName: string = '';
-    public arrayAccess: CArrayAccess = null;
+    public arrayAccess: CArrayAccess | null = null;
     public isUniversalVar: boolean = false;
     constructor(scope: IScope, call: kataw.CallExpression) {
         super();
@@ -60,7 +60,7 @@ class CArrayShift extends CTemplateBase {
         let type = scope.root.typeHelper.getCType(propAccess.member);
         this.isUniversalVar = type === UniversalVarType;
         scope.variables.push(new CVariable(scope, this.tempVarName, type instanceof ArrayType ? type.elementType : UniversalVarType));
-        this.topExpressionOfStatement = call.parent.kind === kataw.SyntaxKind.ExpressionStatement;
+        this.topExpressionOfStatement = call.parent?.kind === kataw.SyntaxKind.ExpressionStatement;
         scope.root.headerFlags.array = true;
         scope.root.headerFlags.array_remove = true;
     }

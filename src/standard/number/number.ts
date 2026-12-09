@@ -5,15 +5,12 @@ import { NumberVarType, UniversalVarType } from '../../types/ctypes';
 import { IScope } from '../../program';
 import { CExpression } from '../../nodes/expressions';
 import { TypeHelper } from '../../types/typehelper';
-import { SymbolInfo, SymbolsHelper } from '../../symbols';
+import { SymbolsHelper } from '../../symbols';
 
 @GlobalSymbolResolver
 class NumberCallResolver implements IGlobalSymbolResolver {
-    numberSymbol: SymbolInfo;
-    symbolHelper: SymbolsHelper;
     public addSymbols(rootId: number, symbolHelper: SymbolsHelper): void {
-        this.symbolHelper = symbolHelper;
-        this.numberSymbol = symbolHelper.registerSyntheticSymbol(rootId, null, 'Number', this);
+        symbolHelper.registerSyntheticSymbol(rootId, undefined, 'Number', this);
     }
     public returnType(typeHelper: TypeHelper, call: kataw.CallExpression) {
         const type = typeHelper.getCType(call.argumentList.elements[0]);

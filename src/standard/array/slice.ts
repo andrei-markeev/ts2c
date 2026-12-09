@@ -1,7 +1,7 @@
 import * as kataw from '@andrei-markeev/kataw';
 import { CodeTemplate, CodeTemplateFactory, CTemplateBase } from '../../template';
 import { StandardCallResolver, ITypeExtensionResolver } from '../../standard';
-import { ArrayType, CType, NumberVarType } from '../../types/ctypes';
+import { ArrayType, CType, NumberVarType, PointerVarType } from '../../types/ctypes';
 import { IScope } from '../../program';
 import { CVariable } from '../../nodes/variable';
 import { CExpression } from '../../nodes/expressions';
@@ -23,7 +23,7 @@ class ArraySliceResolver implements ITypeExtensionResolver {
     }
     public needsDisposal(typeHelper: TypeHelper, call: kataw.CallExpression) {
         let { dynamic } = getSliceParams(typeHelper, call);
-        return call.parent.kind !== kataw.SyntaxKind.ExpressionStatement && dynamic;
+        return call.parent?.kind !== kataw.SyntaxKind.ExpressionStatement && dynamic;
     }
     public getTempVarName(typeHelper: TypeHelper, node: kataw.CallExpression) {
         return "tmp_slice";
@@ -60,21 +60,21 @@ class ArraySliceResolver implements ITypeExtensionResolver {
 {/if}`)
 class CArraySlice extends CTemplateBase {
     public topExpressionOfStatement: boolean;
-    public tempVarName: string = '';
+    public tempVarName: string | null = null;
     public iteratorVarName: string = '';
     public sizeVarName: string = '';
     public startVarName: string = '';
     public endVarName: string = '';
-    public arraySize: CSimpleElementAccess;
-    public arrayDataAccess: CArrayDataAccess;
-    public startIndexArg: CExpression;
-    public endIndexArg: CExpression;
+    public arraySize: CSimpleElementAccess | null = null;
+    public arrayDataAccess: CArrayDataAccess | null = null;
+    public startIndexArg: CExpression = "0";
+    public endIndexArg: CExpression | null = null;
     public simpleSlice: boolean = false;
     public simpleSliceSize: number = 0;
     public simpleSliceStart: number = 0;
     constructor(scope: IScope, call: kataw.CallExpression) {
         super();
-        this.topExpressionOfStatement = call.parent.kind === kataw.SyntaxKind.ExpressionStatement;
+        this.topExpressionOfStatement = call.parent?.kind === kataw.SyntaxKind.ExpressionStatement;
         if (this.topExpressionOfStatement)
             return;
 
@@ -88,8 +88,8 @@ class CArraySlice extends CTemplateBase {
         scope.variables.push(new CVariable(scope, this.iteratorVarName, NumberVarType));
 
         let args = call.argumentList.elements.map(a => CodeTemplateFactory.createForNode(scope, a));
-        this.startIndexArg = args[0];
-        this.endIndexArg = args.length == 2 ? args[1] : null;
+        this.startIndexArg = args[0] || "0";
+        this.endIndexArg = args.length == 2 ? args[1] || "0" : null;
 
         let { start, size, dynamic } = getSliceParams(scope.root.typeHelper, call);
         if (!dynamic) {
@@ -107,6 +107,8 @@ class CArraySlice extends CTemplateBase {
         }        
        
         this.tempVarName = scope.root.memoryManager.getReservedTemporaryVarName(call);
+        if (this.tempVarName === null)
+            throw new Error("Temporary variable was not reserved by memory manager for Array.slice!");
         let arrayType = <ArrayType>scope.root.typeHelper.getCType(propAccess.member);
         let tempVarType = new ArrayType(arrayType.elementType, 0, true);
         if (!scope.root.memoryManager.variableWasReused(call))
@@ -134,8 +136,15 @@ class CArrayDataAccess {
     constructor(scope: IScope, public elementAccess: CElementAccess, public isDynamicArray: boolean) {}
 }
 
+interface SliceParams {
+    start: number;
+    size: number;
+    dynamic: boolean;
+    elementType: CType;
+}
+
 function getSliceParams(typeHelper: TypeHelper, call: kataw.CallExpression) {
-    let params = { start: 0, size: 0, dynamic: true, elementType: null };
+    let params: SliceParams = { start: 0, size: 0, dynamic: true, elementType: PointerVarType };
     if (!isFieldPropertyAccess(call.expression))
         return params;
     let objType = typeHelper.getCType(call.expression.member);
@@ -144,17 +153,17 @@ function getSliceParams(typeHelper: TypeHelper, call: kataw.CallExpression) {
     params.elementType = objType.elementType;
     let reuseVar = tryReuseExistingVariable(call);
     let reuseVarType = reuseVar && typeHelper.getCType(reuseVar);
-    let reuseVarIsDynamicArray = reuseVar && reuseVarType instanceof ArrayType && reuseVarType.isDynamicArray;
+    let reuseVarIsDynamicArray = !!reuseVar && reuseVarType instanceof ArrayType && reuseVarType.isDynamicArray;
     let argsAsNumbers = call.argumentList.elements.map(getNumber)
-    let isSimpleSlice = !reuseVarIsDynamicArray && !objType.isDynamicArray && argsAsNumbers.every(n => n !== null);
+    let isSimpleSlice = !reuseVarIsDynamicArray && !objType.isDynamicArray && argsAsNumbers.length > 0 && argsAsNumbers.every(n => n !== null);
     if (isSimpleSlice) {
         let arraySize = objType.capacity;
-        let startIndexArg = argsAsNumbers[0];
+        let startIndexArg = argsAsNumbers[0]!;
         if (call.argumentList.elements.length == 1) {
             params.start = startIndexArg < 0 ? arraySize + startIndexArg : startIndexArg;
             params.size = startIndexArg < 0 ? -startIndexArg : arraySize - startIndexArg;
         } else {
-            let endIndexArg = argsAsNumbers[1];
+            let endIndexArg = argsAsNumbers[1]!;
             params.start = startIndexArg < 0 ? arraySize + startIndexArg : startIndexArg;
             params.size = (endIndexArg < 0 ? arraySize + endIndexArg : endIndexArg) - params.start;
         }
@@ -172,12 +181,13 @@ function getNumber(element: kataw.SyntaxNode) {
         return null;
 }
 
-function tryReuseExistingVariable(node: kataw.SyntaxNode): kataw.Identifier {
-    if (isBinaryExpression(node.parent)) {
-        if (kataw.isIdentifier(node.parent.left))
-            return node.parent.left;
-    }
-    if (isVariableDeclaration(node.parent) && kataw.isIdentifier(node.parent.binding))
-        return node.parent.binding;
+function tryReuseExistingVariable(node: kataw.SyntaxNode): kataw.Identifier | null {
+    const parent = node.parent;
+    if (!parent)
+        return null;
+    if (isBinaryExpression(parent) && kataw.isIdentifier(parent.left))
+        return parent.left;
+    if (isVariableDeclaration(parent) && parent.binding && kataw.isIdentifier(parent.binding))
+        return parent.binding;
     return null;
 }

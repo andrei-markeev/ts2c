@@ -10,7 +10,7 @@ import { StandardCallHelper } from './standard';
 import { CCommon } from './common';
 
 export interface IScope {
-    parent: IScope;
+    parent: IScope | null;
     func: IScope;
     root: CProgram;
     variables: CVariable[];
@@ -140,7 +140,7 @@ int {mainFunctionName}(void) {
 }
 `)
 export class CProgram implements IScope {
-    public parent: IScope = null;
+    public parent: IScope | null = null;
     public root = this;
     public func = this;
     public includes: string[] = [];

@@ -6,9 +6,9 @@
         "target": "es2015",
         "lib": ["ES2015"],
         "noImplicitAny": false,
+        "strict": true,
         "sourceMap": true,
         "experimentalDecorators": true,
-        "downlevelIteration": true,
         "types": []
     },
     "exclude": [
