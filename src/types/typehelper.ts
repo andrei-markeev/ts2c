@@ -27,7 +27,7 @@ export class TypeHelper {
     }
 
     /** Get C type of TypeScript node */
-    public getCType(node: kataw.SyntaxNode): CType {
+    public getCType(node: kataw.SyntaxNode | null | undefined): CType | null {
         if (!node || !node.kind)
             return null;
 
@@ -60,7 +60,7 @@ export class TypeHelper {
         return null;
     }
 
-    public getCTypeFromTypeNode(typeNode: kataw.TypeAnnotation['type']) {
+    public getCTypeFromTypeNode(typeNode: kataw.TypeAnnotation['type']): CType | undefined {
         switch (typeNode.kind) {
             case kataw.SyntaxKind.NumberKeyword:
             case kataw.SyntaxKind.NumberType:
@@ -97,7 +97,7 @@ export class TypeHelper {
     }
 
     /** Get textual representation of type of the parameter for inserting into the C code */
-    public getTypeString(cType: CType): string {
+    public getTypeString(cType: CType | null): string {
         if (cType instanceof ArrayType || cType instanceof StructType || cType instanceof DictType || cType instanceof FuncType)
             return cType.getText();
         else if (typeof cType === 'string')
@@ -106,19 +106,20 @@ export class TypeHelper {
             return "/* Cannot determine variable type from source " + JSON.stringify(cType) + "*/";
     }
 
-    public getDeclaration(n: kataw.Identifier): kataw.Identifier {
+    public getDeclaration(n: kataw.Identifier): kataw.Identifier | undefined {
         let s = this.symbolsHelper.getSymbolAtLocation(n);
         return s && s.valueDeclaration;
     }
 
-    public getFunctionDeclarationFromCallArgument(n: kataw.ArgumentListElement) {
-        const call = n.parent.parent as kataw.CallExpression;
-        const decl = kataw.isIdentifier(call.expression) ? this.getDeclaration(call.expression) : null;
-        return decl && isFunctionDeclaration(decl.parent) ? decl.parent : null;
+    public getFunctionDeclarationFromCallArgument(n: kataw.ArgumentListElement): kataw.FunctionDeclaration | null {
+        const callNode = n.parent!.parent as kataw.CallExpression;
+        const decl = kataw.isIdentifier(callNode.expression) ? this.getDeclaration(callNode.expression) : undefined;
+        const parent = decl?.parent;
+        return parent && isFunctionDeclaration(parent) ? parent : null;
     }
 
     private static syntheticNodesCounter = 0;
-    public registerSyntheticNode(n: kataw.SyntaxNode, t: CType) {
+    public registerSyntheticNode(n: kataw.SyntaxNode | null | undefined, t: CType) {
         if (!n/* || !(n.flags & ts.NodeFlags.Synthesized)*/)
             return false;
         

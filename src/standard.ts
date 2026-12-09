@@ -125,10 +125,13 @@ export class StandardCallHelper {
     public getTempVarName(call: MaybeStandardCall) {
         const memberType = this.typeHelper.getCType(call.expression.member);
         for (const resolver of StandardResolversByPropName[call.expression.expression.text]) {
-            if (resolver.matchesNode(memberType))
-                return resolver.getTempVarName(this.typeHelper, call);
+            if (resolver.matchesNode(memberType)) {
+                const tempVarName = resolver.getTempVarName(this.typeHelper, call);
+                if (tempVarName)
+                    return tempVarName;
+            }
         }
-        console.warn("Internal error: cannot find matching resolver for node '" + getNodeText(call) + "' in StandardCallHelper.getTempVarName");
+        console.warn("Internal error: cannot find resolver with a temp variable for node '" + getNodeText(call) + "' in StandardCallHelper.getTempVarName");
         return 'tmp';
     }
     public getEscapeNode(call: MaybeStandardCall) {

@@ -88,11 +88,11 @@ class CArrayJoin extends CTemplateBase {
                 scope.variables.push(new CVariable(scope, this.tempVarName, "char *"));
             this.strcatElement = new CStrCatElement(scope, type.elementType, this.arrayElement, this.tempVarName, call);
 
-            this.calculatedStringLength = new CCalculateStringSize(scope, this.arrayAccess, this.iteratorVarName, type, call);
             if (call.argumentList.elements.length > 0 && propAccess.expression.text == "join")
                 this.separator = CodeTemplateFactory.createForNode(scope, call.argumentList.elements[0]);
             else
                 this.separator = new CString(scope, ',');
+            this.calculatedStringLength = new CCalculateStringSize(scope, this.arrayAccess, this.iteratorVarName, type, call, this.separator);
             scope.root.headerFlags.malloc = true;
             scope.root.headerFlags.strings = true;
             if (type.isDynamicArray)
@@ -163,7 +163,7 @@ class CCalculateStringSize {
     public arrayCapacity: string;
     public arraySize: CArraySize;
     public arrayElementStrLen: CArrayElementStrLen;
-    constructor(scope: IScope, public arrayAccess: CArrayAccess, public iteratorVarName: string, public type: ArrayType, node: kataw.CallExpression) {
+    constructor(scope: IScope, public arrayAccess: CArrayAccess, public iteratorVarName: string, public type: ArrayType, node: kataw.CallExpression, public separator: CExpression) {
         this.arrayOfStrings = type.elementType === StringVarType || type.elementType === UniversalVarType;
         this.arrayOfNumbers = type.elementType === NumberVarType;
         this.arrayCapacity = type.capacity+"";

@@ -19,7 +19,7 @@ type VariableScopeInfo = {
 
 type QueueItem = {
     node: kataw.SyntaxNode;
-    nodeFunc: kataw.FunctionDeclaration | kataw.FunctionExpression
+    nodeFunc: kataw.FunctionDeclaration | kataw.FunctionExpression | null
 };
 
 export class MemoryManager {
@@ -62,7 +62,8 @@ export class MemoryManager {
                                 while (isBinaryExpression(n.parent) && isPlusOp(n.parent.operatorToken.kind))
                                     n = n.parent;
                                 let isInConsoleLog = false;
-                                let call = n.parent.kind === kataw.SyntaxKind.ArgumentList ? n.parent.parent : null;
+                                const parent = n.parent;
+                                let call = parent?.kind === kataw.SyntaxKind.ArgumentList ? parent.parent : null;
                                 if (call && isCall(call) && isFieldPropertyAccess(call.expression)
                                     && kataw.isIdentifier(call.expression.member) && call.expression.member.text === 'console'
                                 ) {
@@ -89,13 +90,12 @@ export class MemoryManager {
                                 && this.typeHelper.getCType(node.expression.member) === StringVarType;
 
                             const disposer = this.standardCallHelper.getResultDisposal(node);
-                            this.scheduleNodeDisposal(node, { arrayWithContents, disposer });
+                            this.scheduleNodeDisposal(node, { arrayWithContents, disposer: disposer ?? undefined });
                         } else {
                             const call = <kataw.CallExpression>node;
                             const symbol = this.symbolsHelper.getSymbolAtLocation(call.expression);
                             if (symbol && symbol.resolver && symbol.resolver.needsDisposal(this.typeHelper, call)) {
-                                const disposer = symbol.resolver.getResultDisposal
-                                    && symbol.resolver.getResultDisposal(this.typeHelper, call);
+                                const disposer = symbol.resolver.getResultDisposal?.(this.typeHelper, call) ?? undefined;
                                 this.scheduleNodeDisposal(node, { disposer });
                             }
                         }
@@ -132,11 +132,11 @@ export class MemoryManager {
         }
     }
 
-    public getGCVariablesForScope(node: kataw.SyntaxNode) {
+    public getGCVariablesForScope(node: kataw.SyntaxNode | null | undefined) {
         let parentDecl = findParentFunction(node);
         var scopeId: string = parentDecl && parentDecl.start + 1 + "" || "main";
         let realScopeId = this.scopes[scopeId] && this.scopes[scopeId].length && this.scopes[scopeId][0].scopeId
-        let gcVars = [];
+        let gcVars: string[] = [];
         if (this.scopes[scopeId] && this.scopes[scopeId].filter(v => !v.simple && !v.array && !v.dict && !v.arrayWithContents).length) {
             gcVars.push("gc_" + realScopeId);
         }
@@ -225,12 +225,17 @@ export class MemoryManager {
 
     private scheduleNodeDisposal(heapNode: kataw.SyntaxNode, options?: { canReuse?: boolean, subtype?: string, arrayWithContents?: boolean, disposer?: IDisposalStrategy }) {
 
-        options = { canReuse: true, subtype: null, arrayWithContents: false, disposer: null, ...options };
+        const disposalOptions: {
+            canReuse: boolean;
+            subtype: string | undefined;
+            arrayWithContents: boolean;
+            disposer: IDisposalStrategy | undefined;
+        } = { canReuse: true, subtype: undefined, arrayWithContents: false, disposer: undefined, ...options };
         let isTemp = true;
-        if (options.canReuse) {
-            let existingVariable = this.tryReuseExistingVariable(heapNode);
-            isTemp = existingVariable == null;
-            if (!isTemp) {
+        if (disposalOptions.canReuse) {
+            const existingVariable = this.tryReuseExistingVariable(heapNode);
+            if (existingVariable !== null) {
+                isTemp = false;
                 this.reusedVariables[heapNode.id] = existingVariable.id;
                 this.originalNodes[existingVariable.id] = heapNode;
                 heapNode = existingVariable;
@@ -249,11 +254,11 @@ export class MemoryManager {
         const heapNodeText = getNodeText(heapNode).trim();
 
         let queue: QueueItem[] = [{ node: heapNode, nodeFunc: null }];
-        if (options.subtype === "scope")
+        if (disposalOptions.subtype === "scope")
             queue = this.getStartNodesForTrekingFunctionScope(<kataw.FunctionDeclaration | kataw.FunctionExpression>heapNode).map(n => ({ node: n, nodeFunc: null }));
         let visited = {};
         while (queue.length > 0) {
-            const { node, nodeFunc } = queue.shift();
+            const { node, nodeFunc } = queue.shift()!;
 
             if (visited[node.id])
                 continue;
@@ -264,7 +269,7 @@ export class MemoryManager {
                 if (symbol)
                     refs = symbol.references;
             } else if (isFunctionDeclaration(node)) {
-                const symbol = this.symbolsHelper.getSymbolAtLocation(node.name);
+                const symbol = node.name && this.symbolsHelper.getSymbolAtLocation(node.name);
                 if (symbol)
                     refs = symbol.references;
             }
@@ -293,7 +298,7 @@ export class MemoryManager {
                     }
                 }
 
-                if (options.arrayWithContents && ref.parent && isFieldElementAccess(ref.parent) && ref.parent.member === ref) {
+                if (disposalOptions.arrayWithContents && ref.parent && isFieldElementAccess(ref.parent) && ref.parent.member === ref) {
                     console.log(heapNodeText + " -> Element (array with contents) " + getNodeText(ref.parent) + ".");
                     queue.push({ node: ref.parent, nodeFunc });
                 }
@@ -324,8 +329,8 @@ export class MemoryManager {
                     queue.push({ node: ref.parent.parent.parent, nodeFunc });
                 }
                 if (isIdentifierProperty(ref)) {
-                    console.log(heapNodeText + " -> Detected passing to object literal: " + getNodeText(ref.parent) + ".");
-                    queue.push({ node: ref.parent.parent, nodeFunc });
+                    console.log(heapNodeText + " -> Detected passing to object literal: " + getNodeText(ref.parent!) + ".");
+                    queue.push({ node: ref.parent!.parent!, nodeFunc });
                 }
                 if (ref.parent && ref.parent.kind == kataw.SyntaxKind.ArrayLiteral) {
                     console.log(heapNodeText + " -> Detected passing to array literal: " + getNodeText(ref.parent) + ".");
@@ -350,9 +355,9 @@ export class MemoryManager {
                             scopeTree[topScope] = targetScope;
                         }
 
-                        if (isReturnStatement(call.parent) && !returned) {
+                        if (isReturnStatement(call.parent) && parentNode && !returned) {
                             let funcNode: kataw.SyntaxNode = parentNode;
-                            if (isFunctionDeclaration(parentNode))
+                            if (isFunctionDeclaration(parentNode) && parentNode.name)
                                 funcNode = parentNode.name;
                             queue.push({ node: funcNode, nodeFunc: parentNode });
                             console.log(heapNodeText + " -> Found variable returned from the function!");
@@ -369,50 +374,55 @@ export class MemoryManager {
                 }
                 
                 if (isCallArgument(ref)) {
-                    const call = <kataw.CallExpression>ref.parent.parent;
-                    const decl = kataw.isIdentifier(call.expression) && this.typeHelper.getDeclaration(call.expression);
-                    if (!decl) {
-                        let isStandardCall = isMaybeStandardCall(call) && this.standardCallHelper.isStandardCall(call);
-                        let standardCallEscapeNode;
+                    const callNode = ref.parent?.parent;
+                    if (isCall(callNode)) {
+                        const call = callNode;
+                        const decl = kataw.isIdentifier(call.expression) && this.typeHelper.getDeclaration(call.expression);
+                        if (!decl) {
+                            let isStandardCall = isMaybeStandardCall(call) && this.standardCallHelper.isStandardCall(call);
+                            let standardCallEscapeNode;
 
-                        if (!isStandardCall) {
-                            const symbol = this.symbolsHelper.getSymbolAtLocation(call.expression);
-                            isStandardCall = symbol && symbol.resolver ? true : false;
-                            if (isStandardCall)
-                                standardCallEscapeNode = symbol.resolver.getEscapeNode(this.typeHelper, call);
-                        } else
-                            standardCallEscapeNode = this.standardCallHelper.getEscapeNode(<MaybeStandardCall>call)
+                            if (!isStandardCall) {
+                                const symbol = this.symbolsHelper.getSymbolAtLocation(call.expression);
+                                if (symbol?.resolver) {
+                                    isStandardCall = true;
+                                    standardCallEscapeNode = symbol.resolver.getEscapeNode(this.typeHelper, call);
+                                } else {
+                                    isStandardCall = false;
+                                }
+                            } else
+                                standardCallEscapeNode = this.standardCallHelper.getEscapeNode(<MaybeStandardCall>call)
 
-                        if (isStandardCall) {
-                            if (standardCallEscapeNode) {
-                                console.log(heapNodeText + " escapes to '" + getNodeText(standardCallEscapeNode) + "' via standard call '" + getNodeText(call) + "'.");
-                                queue.push({ node: standardCallEscapeNode, nodeFunc });
+                            if (isStandardCall) {
+                                if (standardCallEscapeNode) {
+                                    console.log(heapNodeText + " escapes to '" + getNodeText(standardCallEscapeNode) + "' via standard call '" + getNodeText(call) + "'.");
+                                    queue.push({ node: standardCallEscapeNode, nodeFunc });
+                                }
+                            } else {
+                                console.log(heapNodeText + " -> Detected passing to external function " + getNodeText(call.expression) + "." + (topScope != "main" ? "Scope changed to main." : ""));
+                                topScope = "main";
                             }
                         } else {
-                            console.log(heapNodeText + " -> Detected passing to external function " + getNodeText(call.expression) + "." + (topScope != "main" ? "Scope changed to main." : ""));
-                            topScope = "main";
-                        }
-                    }
-                    else {
-                        const funcDecl = decl.parent as kataw.FunctionDeclaration;
-                        for (let i = 0; i < call.argumentList.elements.length; i++) {
-                            if (call.argumentList.elements[i].start <= ref.start && call.argumentList.elements[i].end >= ref.end) {
-                                if (funcDecl.start + 1 === topScope) {
-                                    console.log(heapNodeText + " -> Found recursive call with parameter " + getNodeText(funcDecl.formalParameterList.formalParameters[i]));
-                                    queue.push({ node: decl, nodeFunc });
-                                } else {
-                                    console.log(heapNodeText + " -> Found passing to function " + getNodeText(call.expression).trim() + " as parameter " + getNodeText(funcDecl.formalParameterList.formalParameters[i]));
-                                    queue.push({ node: funcDecl.formalParameterList.formalParameters[i], nodeFunc });
+                            const funcDecl = decl.parent as kataw.FunctionDeclaration;
+                            for (let i = 0; i < call.argumentList.elements.length; i++) {
+                                if (call.argumentList.elements[i].start <= ref.start && call.argumentList.elements[i].end >= ref.end) {
+                                    if (funcDecl.start + 1 === topScope) {
+                                        console.log(heapNodeText + " -> Found recursive call with parameter " + getNodeText(funcDecl.formalParameterList.formalParameters[i]));
+                                        queue.push({ node: decl, nodeFunc });
+                                    } else {
+                                        console.log(heapNodeText + " -> Found passing to function " + getNodeText(call.expression).trim() + " as parameter " + getNodeText(funcDecl.formalParameterList.formalParameters[i]));
+                                        queue.push({ node: funcDecl.formalParameterList.formalParameters[i], nodeFunc });
+                                    }
+                                    isSimple = false;
                                 }
-                                isSimple = false;
                             }
                         }
                     }
                 }
 
-                if (isReturnStatement(ref.parent) && !returned) {
+                if (isReturnStatement(ref.parent) && parentNode && !returned) {
                     let funcNode: kataw.SyntaxNode = parentNode;
-                    if (isFunctionDeclaration(parentNode))
+                    if (isFunctionDeclaration(parentNode) && parentNode.name)
                         funcNode = parentNode.name;
                     queue.push({ node: funcNode, nodeFunc: parentNode });
                     console.log(heapNodeText + " -> Found variable returned from the function!");
@@ -446,7 +456,7 @@ export class MemoryManager {
         else if (kataw.isIdentifier(heapNode))
             varName = this.symbolsHelper.addTemp(heapNode, heapNode.text);
         else if (isFunction(heapNode)) {
-            const suffix = options.subtype || "tmp";
+            const suffix = disposalOptions.subtype || "tmp";
             const maybePropertyName = isPropertyDefinition(heapNode.parent) && kataw.isIdentifier(heapNode.parent.left) ? heapNode.parent.left.text + "_" + suffix : suffix;
             const name = heapNode.name ? heapNode.name.text + "_" + suffix : maybePropertyName;
             varName = this.symbolsHelper.addTemp(findParentSourceFile(heapNode), name);
@@ -457,10 +467,10 @@ export class MemoryManager {
         var scopeInfo = {
             node: heapNode,
             simple: isSimple,
-            arrayWithContents: options.arrayWithContents,
-            array: !options.arrayWithContents && type && type instanceof ArrayType && type.isDynamicArray || type === UniversalVarType && isArrayLiteral(heapNode),
-            dict: type && type instanceof DictType || type === UniversalVarType && isObjectLiteral(heapNode),
-            disposer: options.disposer,
+            arrayWithContents: disposalOptions.arrayWithContents,
+            array: !!(!disposalOptions.arrayWithContents && type && type instanceof ArrayType && type.isDynamicArray || type === UniversalVarType && isArrayLiteral(heapNode)),
+            dict: !!(type && type instanceof DictType || type === UniversalVarType && isObjectLiteral(heapNode)),
+            disposer: disposalOptions.disposer,
             varName,
             scopeId: foundScopes.join("_"),
             used: !isTemp
@@ -478,7 +488,7 @@ export class MemoryManager {
         // TODO: optimize
         // don't need to get all nodes before filtering them out
         const allNodesInFunc = getAllNodesInFunction(func);
-        const startNodes = [];
+        const startNodes: kataw.SyntaxNode[] = [];
         for (const node of allNodesInFunc) {
             const type = this.typeHelper.getCType(node);
             if (type instanceof FuncType && type.needsClosureStruct)
@@ -488,7 +498,7 @@ export class MemoryManager {
         return startNodes;
     }
 
-    private addIfFoundInAssignment(varIdent: kataw.SyntaxNode, ref: kataw.SyntaxNode, queue: QueueItem[], nodeFunc: kataw.FunctionDeclaration | kataw.FunctionExpression): boolean {
+    private addIfFoundInAssignment(varIdent: kataw.SyntaxNode, ref: kataw.SyntaxNode, queue: QueueItem[], nodeFunc: kataw.FunctionDeclaration | kataw.FunctionExpression | null): boolean {
         if (ref.parent && isVariableDeclaration(ref.parent)) {
             if (ref.parent.initializer && ref.parent.initializer === ref) {
                 queue.push({ node: ref.parent.binding, nodeFunc });
@@ -506,7 +516,7 @@ export class MemoryManager {
     }
 
     private isInsideLoop(node: kataw.SyntaxNode) {
-        var parent = node;
+        var parent: kataw.SyntaxNode | undefined = node;
         while (parent
             && parent.kind != kataw.SyntaxKind.ForInStatement
             && parent.kind != kataw.SyntaxKind.ForOfStatement

@@ -1,9 +1,9 @@
 import { canBeStandardCall } from "../standard";
-import { CType, VoidType, PointerVarType, UniversalVarType, StringVarType, StructType, ArrayType, DictType, FuncType, getTypeBodyText, NumberVarType } from "./ctypes";
+import { CType, VoidType, PointerVarType, UniversalVarType, StringVarType, StructType, ArrayType, DictType, FuncType, getTypeBodyText, ClosureParam } from "./ctypes";
 
 export class TypeMerger {
 
-    public mergeTypes(type1: CType, type2: CType): { type: CType, replaced: boolean } {
+    public mergeTypes(type1: CType | null | undefined, type2: CType | null | undefined): { type: CType, replaced: boolean } {
         if (!type1 && type2)
             return { type: this.ensureNoTypeDuplicates(type2), replaced: true };
         else if (type1 && !type2)
@@ -119,7 +119,7 @@ export class TypeMerger {
 
             const paramCount = Math.max(type1.parameterTypes.length, type2.parameterTypes.length);
             let paramTypesReplaced = type1.parameterTypes.length !== type2.parameterTypes.length;
-            let parameterTypes = [];
+            const parameterTypes: CType[] = [];
             for (let i = 0; i < paramCount; i++) {
                 const { type: pType, replaced: pTypeReplaced } = this.mergeTypes(type1.parameterTypes[i], type2.parameterTypes[i]);
                 parameterTypes.push(pType)
@@ -128,7 +128,7 @@ export class TypeMerger {
             }
             const closureParamCount = Math.max(type1.closureParams.length, type2.closureParams.length);
             let closureParamsReplaced = type1.closureParams.length !== type2.closureParams.length;
-            let closureParams = [];
+            const closureParams: ClosureParam[] = [];
             for (let i = 0; i < closureParamCount; i++) {
                 closureParams.push(type1.closureParams[i] || type2.closureParams[i]);
             }

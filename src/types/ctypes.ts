@@ -71,9 +71,9 @@ type PropertiesDictionary = { readonly[propName: string]: CType };
 
 /** Type that represents JS object with static properties (implemented as C struct) */
 export class StructType {
-    public structName: string;
-    public external: boolean;
-    public forcedType: string;
+    public structName?: string;
+    public external: boolean = false;
+    public forcedType?: string;
     public getText() {
         return this.forcedType || 'struct ' + this.structName + ' *';
     }
@@ -107,24 +107,24 @@ export class DictType {
 export type ClosureParam = { assigned: boolean, node: kataw.Identifier, refs: kataw.Identifier[] };
 
 export class FuncType {
-    public static getReturnType(typeHelper: TypeHelper, node: kataw.SyntaxNode): CType {
+    public static getReturnType(typeHelper: TypeHelper, node: kataw.SyntaxNode | null | undefined): CType | null {
         const type = typeHelper.getCType(node);
         return type && type instanceof FuncType ? type.returnType : null;
     }
-    public static getInstanceType(typeHelper: TypeHelper, node: kataw.SyntaxNode): CType {
+    public static getInstanceType(typeHelper: TypeHelper, node: kataw.SyntaxNode | null | undefined): CType | null {
         const type = typeHelper.getCType(node);
         return type && type instanceof FuncType ? type.instanceType : null
     }
 
     public returnType: CType;
     public returnTypeIsCircular: boolean;
-    public parameterTypes?: CType[];
-    public instanceType: CType;
+    public parameterTypes: CType[];
+    public instanceType: CType | null;
     public closureParams: { assigned: boolean, node: kataw.Identifier, refs: kataw.Identifier[] }[];
     public needsClosureStruct: boolean;
-    public scopeType: StructType;
-    public structName: string;
-    public argumentsType: ArrayType;
+    public scopeType: StructType | null;
+    public structName: string | null;
+    public argumentsType: ArrayType | null;
 
     public getText(forceFuncType:boolean = false) {
         if (this.closureParams.length && !forceFuncType)
@@ -158,7 +158,7 @@ export class FuncType {
             + "))";
     }
     public getBodyText() {
-        const paramTypes = [].concat(this.parameterTypes);
+        const paramTypes: CType[] = this.parameterTypes.slice();
         if (this.instanceType)
             paramTypes.unshift(this.instanceType);
         const retTypeText = this.returnTypeIsCircular ? PointerVarType : getTypeBodyText(this.returnType);

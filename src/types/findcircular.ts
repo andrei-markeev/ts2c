@@ -18,7 +18,7 @@ export class CircularTypesFinder {
                 if (!left || !right)
                     continue;
                 let lvar = left;
-                const leftProps = [];
+                const leftProps: string[] = [];
                 while (isFieldPropertyAccessNotMethodCall(lvar) || isFieldElementAccessNotMethodCall(lvar)) {
                     if (isFieldPropertyAccess(lvar) && kataw.isIdentifier(lvar.expression))
                         leftProps.unshift(lvar.expression.text);
@@ -42,7 +42,7 @@ export class CircularTypesFinder {
             }
             return;
         }
-        const rightProps = [];
+        const rightProps: string[] = [];
         while (isFieldPropertyAccess(right) || isFieldElementAccess(right)) {
             if (isFieldPropertyAccess(right) && kataw.isIdentifier(right.expression))
                 rightProps.unshift(right.expression.text);
