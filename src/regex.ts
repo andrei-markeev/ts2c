@@ -11,8 +11,8 @@ type RangeCondition = { fromChar: string, toChar: string };
 export interface RegexStateTransition {
     condition: string | RangeCondition | RegexToken;
     next: number;
-    fixedStart: boolean;
-    fixedEnd: boolean;
+    fixedStart: boolean | undefined;
+    fixedEnd: boolean | undefined;
     startGroup: number[];
     endGroup: number[];
     final?: boolean;
@@ -20,7 +20,7 @@ export interface RegexStateTransition {
 
 interface Transition {
     fromState: number;
-    token?: RegexToken;
+    token?: string | AnyCharExceptToken;
     toState?: number;
     startGroup?: number[];
     endGroup?: number[];
@@ -30,29 +30,41 @@ interface Transition {
 }
 
 type RegexToken = string | ComplexRegexToken;
-interface ComplexRegexToken {
-    oneOrMore?: boolean;
-    anyOf?: boolean;
-    anyCharExcept?: boolean;
-    nothing?: boolean;
-    tokens?: RegexToken[];
-    template?: string;
-    startGroup?: number;
-    endGroup?: number;
-    fixedStart?: boolean;
-    fixedEnd?: boolean;
+type ComplexRegexToken = SequenceToken | AnyOfToken | AnyCharExceptToken | NothingToken | StartGroupToken | EndGroupToken | FixedStartToken | FixedEndToken;
+type TokenTree = SequenceToken & { anyOf?: boolean; template: string };
+
+interface BaseToken { oneOrMore?: boolean; }
+interface SequenceToken extends BaseToken { tokens: RegexToken[]; }
+interface AnyOfToken extends BaseToken { anyOf: true; tokens: RegexToken[]; }
+interface AnyCharExceptToken extends BaseToken { anyCharExcept: true; tokens: RegexToken[]; }
+interface StartGroupToken extends BaseToken { startGroup: number }
+interface EndGroupToken extends BaseToken { endGroup: number }
+interface NothingToken extends BaseToken { nothing: true }
+interface FixedStartToken extends BaseToken { fixedStart: true }
+interface FixedEndToken extends BaseToken { fixedEnd: true }
+
+const NOTHING = { nothing: true } as const;
+const FIXED_START = { fixedStart: true } as const;
+const FIXED_END = { fixedEnd: true } as const;
+
+declare global {
+    interface Array<T> {
+        removeDuplicates(): T[];
+    }
 }
-
-const NOTHING = { nothing: true };
-const FIXED_START = { fixedStart: true };
-const FIXED_END = { fixedEnd: true };
-
 Array.prototype["removeDuplicates"] = function () {
     return this.filter(function (item, pos, self) { return self.indexOf(item) == pos; });
 }
 
-function isStartGroup(t): t is ComplexRegexToken { return t && !!t.startGroup || false; }
-function isEndGroup(t): t is ComplexRegexToken { return t && !!t.endGroup || false; }
+function isStartGroup(t: RegexToken | undefined): t is ComplexRegexToken & { startGroup: number } {
+    return typeof t === "object" && t !== null && "startGroup" in t;
+}
+function isEndGroup(t: RegexToken | undefined): t is ComplexRegexToken & { endGroup: number } {
+    return typeof t === "object" && t !== null && "endGroup" in t;
+}
+function isNotMarkerToken(t: RegexToken): t is SequenceToken | AnyOfToken | AnyCharExceptToken | string {
+    return t != NOTHING && t != FIXED_START && t != FIXED_END && !isStartGroup(t) && !isEndGroup(t)
+}
 export function isRangeCondition(t): t is RangeCondition { return t && !!t.fromChar && !!t.toChar || false };
 
 class RegexParser {
@@ -76,13 +88,14 @@ class RegexParser {
             return [c];
     }
 
-    static parseChars(template, i, mode) {
-        let token = { tokens: [] };
+    static parseChars(template: string, i: number, mode: "anyOf" | "anyCharExcept"): [ComplexRegexToken | null, number] {
+        const token: SequenceToken = { tokens: [] };
         token[mode] = true;
         while (template[i] != ']') {
-            if (template[i] == '\\')
-                i++ && (token.tokens = token.tokens.concat(this.parseEscaped(template[i])));
-            else if (template[i + 1] == '-' && template[i + 2] != ']') {
+            if (template[i] == '\\') {
+                i++;
+                token.tokens = token.tokens.concat(this.parseEscaped(template[i]));
+            } else if (template[i + 1] == '-' && template[i + 2] != ']') {
                 let ch = template[i];
                 i++; i++;
                 while (ch.charCodeAt(0) <= template[i].charCodeAt(0)) {
@@ -96,14 +109,15 @@ class RegexParser {
         return [token.tokens.length ? token : null, i];
     }
 
-    static parse(template, isGroup = false, group = 0) {
-        let rootToken: RegexToken = { tokens: [] };
+    static parse(template: string, isGroup = false, group = 0): { group: number, tokenTree: TokenTree | null } {
+        const rootToken: TokenTree = { tokens: [], template: '' };
         let tokens: RegexToken[] = [];
-        let lastToken = () => tokens.slice(-1)[0];
-        let tok: RegexToken = null;
+        const lastToken = (): RegexToken | undefined => tokens[tokens.length - 1];
+        let tokenTree: TokenTree | null = null;
+        let tok: ComplexRegexToken | null = null;
         let i = 0;
         while (i < template.length) {
-            let last = lastToken();
+            const last = lastToken();
             if (template[i] == '^' && tokens.length == 0)
                 tokens.push(FIXED_START);
             else if (template[i] == '$' && i == template.length - 1 || template.slice(i, i + 2) == '$)' || template.slice(i, i + 2) == '$|')
@@ -116,27 +130,38 @@ class RegexParser {
                 tokens.pop();
                 if (typeof last === "string")
                     tokens.push({ anyOf: true, tokens: [NOTHING, { tokens: [last], oneOrMore: true }] });
-                else
+                else if (last !== undefined)
                     tokens.push({ anyOf: true, tokens: [NOTHING, { ...last, oneOrMore: true }] });
-            }
-            else if (template[i] == '?')
-                tokens.push({ anyOf: true, tokens: [NOTHING, tokens.pop()] });
-            else if (template[i] == '+')
-                if (typeof last === "string")
-                    tokens.push({ oneOrMore: true, tokens: [tokens.pop()] });
                 else
+                    tokens.push(NOTHING);
+            }
+            else if (template[i] == '?') {
+                if (last === undefined)
+                    tokens.push(NOTHING);
+                else {
+                    tokens.pop();
+                    tokens.push({ anyOf: true, tokens: [NOTHING, last] });
+                }
+            } else if (template[i] == '+') {
+                if (typeof last === "string") {
+                    tokens.pop();
+                    tokens.push({ oneOrMore: true, tokens: [last] });
+                } else if (last === undefined) {
+                    tokens.pop();
+                    tokens.push(NOTHING);
+                } else
                     last.oneOrMore = true
-            else if (template[i] == '|') {
+            } else if (template[i] == '|') {
                 rootToken.tokens.push(tokens.length ? { tokens: tokens } : NOTHING);
                 rootToken.anyOf = true;
                 tokens = [];
             } else if (template.slice(i, i + 3) == '(?:')
-                i += 3, ({ group, tokenTree: tok } = this.parse(template.slice(i), true, group)) && tok && tokens.push(tok) && (i += tok.template.length);
+                i += 3, ({ group, tokenTree } = this.parse(template.slice(i), true, group)) && tokenTree && tokens.push(tokenTree) && (i += tokenTree.template.length);
             else if (template[i] == '(') {
                 let nextGroup;
                 i++ , group++;
-                ({ group: nextGroup, tokenTree: tok } = this.parse(template.slice(i), true, group));
-                tok && tokens.push({ tokens: [{ startGroup: group }, tok, { endGroup: group }] }) && (i += tok.template.length);
+                ({ group: nextGroup, tokenTree } = this.parse(template.slice(i), true, group));
+                tokenTree && tokens.push({ tokens: [{ startGroup: group }, tokenTree, { endGroup: group }] }) && (i += tokenTree.template.length);
                 group = nextGroup;
             } else if (template[i] == ')' && isGroup)
                 break;
@@ -154,36 +179,44 @@ class RegexParser {
         else
             rootToken.tokens = tokens;
         rootToken.template = template.slice(0, i);
-        return {group: group, tokenTree: isGroup && rootToken.tokens.length == 0 ? null : rootToken};
+        return {group: group, tokenTree: rootToken};
     }
+}
+
+type ConversionResult = {
+    transitions: Transition[];
+    nextFromState: number[];
+    finalState: number;
 }
 
 export class RegexBuilder {
 
-    static convert(token: RegexToken, transitions: Transition[] = [], firstFromState = 0, finalState = 0) {
+    static convert(token: SequenceToken | AnyOfToken | AnyCharExceptToken | string, transitions: Transition[] = [], firstFromState = 0, finalState = 0): ConversionResult {
         let nextFromState = [firstFromState];
-        if (typeof token == "string" || token.anyCharExcept) {
+        if (typeof token == "string" || "anyCharExcept" in token) {
             transitions.push({ token: token, fromState: firstFromState, toState: ++finalState });
             nextFromState = [finalState];
-        } else if (token.anyOf) {
+        } else if ("anyOf" in token) {
             let lastTransitions: Transition[] = [];
             if (token.tokens.indexOf(NOTHING) > -1)
                 nextFromState = [firstFromState];
             else
                 nextFromState = [];
-            for (let tok of token.tokens.filter(t => t != NOTHING && t != FIXED_START && t != FIXED_END && !isStartGroup(t) && !isEndGroup(t))) {
+            for (let tok of token.tokens.filter(t => isNotMarkerToken(t))) {
                 let l = transitions.length;
                 let result = this.convert(tok, transitions, firstFromState, finalState);
                 finalState = result.finalState;
                 if (result.nextFromState.length > 1)
                     nextFromState = nextFromState.concat(result.nextFromState.filter(n => n != finalState));
+                else if (transitions.length == l && result.nextFromState[0] == firstFromState)
+                    nextFromState.push(firstFromState);
                 lastTransitions = lastTransitions.concat(transitions.slice(l).filter(t => t.toState == finalState));
             }
             nextFromState = (<any>nextFromState.concat(finalState)).removeDuplicates();
             lastTransitions.forEach(ls => ls.toState = finalState);
         } else {
-            for (let tok of token.tokens.filter(t => t != FIXED_START && t != FIXED_END && !isStartGroup(t) && !isEndGroup(t))) {
-                let results = [];
+            for (let tok of token.tokens.filter(t => isNotMarkerToken(t))) {
+                let results: ConversionResult[] = [];
                 let lastTransitions: Transition[] = [];
                 for (let fromState of nextFromState) {
                     let l = transitions.length;
@@ -191,7 +224,7 @@ export class RegexBuilder {
                     lastTransitions = lastTransitions.concat(transitions.slice(l).filter(t => t.toState == result.finalState));
                     results.push(result);
                 }
-                nextFromState = [].concat.apply([], results.map(r => r.nextFromState)).removeDuplicates();
+                nextFromState = results.reduce<number[]>((states, r) => states.concat(r.nextFromState), []).removeDuplicates();
                 finalState = results.map(r => r.finalState).reduce((a, b) => Math.max(a, b), 0);
             }
         }
@@ -199,21 +232,21 @@ export class RegexBuilder {
             for (let tr of transitions.filter(t => t.toState == finalState))
                 transitions.push({ ...tr, toState: firstFromState });
         }
-        if (typeof token != "string" && token.tokens[0] == FIXED_START) {
+        if (typeof token != "string" && token.tokens![0] == FIXED_START) {
             transitions.filter(t => t.fromState == firstFromState).forEach(t => t.fixedStart = true)
         }
-        if (typeof token != "string" && token.tokens[token.tokens.length - 1] == FIXED_END) {
+        if (typeof token != "string" && token.tokens![token.tokens!.length - 1] == FIXED_END) {
             transitions.filter(t => t.toState == finalState).forEach(t => t.fixedEnd = true)
         }
         let groupTok;
-        if (typeof token != "string" && isStartGroup(groupTok = token.tokens[0])) {
+        if (typeof token != "string" && isStartGroup(groupTok = token.tokens![0])) {
             transitions.filter(t => t.fromState == firstFromState).forEach(t => { 
                 t.startGroup = t.startGroup || [];
                 if (t.startGroup.indexOf(groupTok.startGroup) == -1) 
                     t.startGroup.push(groupTok.startGroup); 
             });
         }
-        if (typeof token != "string" && isEndGroup(groupTok = token.tokens[token.tokens.length - 1])) {
+        if (typeof token != "string" && isEndGroup(groupTok = token.tokens![token.tokens!.length - 1])) {
             transitions.filter(t => t.toState == finalState).forEach(t => { 
                 t.endGroup = t.endGroup || []; 
                 if (t.endGroup.indexOf(groupTok.endGroup) == -1) 
@@ -225,7 +258,7 @@ export class RegexBuilder {
 
     static normalize(transitions: Transition[], finalStates: number[]) {
         if (!transitions.length)
-            return [];
+            return finalStates.indexOf(0) > -1 ? [{ transitions: [], final: true }] : [];
         let states: RegexState[] = [];
 
         for (let finalState of finalStates) {
@@ -236,13 +269,13 @@ export class RegexBuilder {
         }
 
         // split anyChar transitions
-        var addedTransitions = [];
+        var addedTransitions: Transition[] = [];
         var charTransitions = transitions.filter(t => typeof t.token == "string");
         var anyCharTransitions = transitions.filter(t => typeof t.token != "string" && t.token != null);
         for (let anyCharT of anyCharTransitions) {
             for (let charT of charTransitions) {
-                let anyCharT_token = <ComplexRegexToken>anyCharT.token;
-                if (charT.fromState == anyCharT.fromState && anyCharT.toState != charT.toState && anyCharT_token.tokens.indexOf(charT.token) == -1) {
+                let anyCharT_token = <AnyCharExceptToken>anyCharT.token;
+                if (charT.fromState == anyCharT.fromState && anyCharT.toState != charT.toState && anyCharT_token.tokens.indexOf(charT.token!) == -1) {
                     if (transitions.filter(t => t.fromState == anyCharT.fromState && t.toState == anyCharT.toState && t.token == charT.token).length == 0)
                         addedTransitions.push({ fromState: anyCharT.fromState, toState: anyCharT.toState, token: charT.token, startGroup: anyCharT.startGroup, endGroup: anyCharT.endGroup });
                 }
@@ -260,8 +293,8 @@ export class RegexBuilder {
             return stateIndices[id];
         };
         let queue = [transitions.filter(t => t.fromState == 0)];
-        while (queue.length) {
-            let trgroup = queue.pop();
+        while (queue.length > 0) {
+            let trgroup = queue.pop()!;
             let id = ensureId(trgroup);
 
             if (processed[id])
@@ -272,7 +305,7 @@ export class RegexBuilder {
 
             processed[id] = true;
 
-            let processedTr = [];
+            let processedTr: Transition[] = [];
             for (let tr of trgroup.filter(t => !!t.token)) {
                 let group = trgroup.filter(t => JSON.stringify(tr.token) === JSON.stringify(t.token) && processedTr.indexOf(t) == -1);
                 if (!group.length)
@@ -282,9 +315,9 @@ export class RegexBuilder {
                 let closure = transitions.filter(t => reachableStates.indexOf(t.fromState) > -1);
                 let closureId = ensureId(closure);
                 let sameTokenTransactions = trgroup.filter(t => JSON.stringify(tr.token) === JSON.stringify(t.token));
-                let startGr = sameTokenTransactions.map(t => t.startGroup).reduce((a,c) => c == null ? a : a.concat(c),[]).reduce((a,c) => { a.indexOf(c) == -1 && a.push(c); return a; }, []);
-                let endGr = sameTokenTransactions.map(t => t.endGroup).reduce((a,c) => c == null ? a : a.concat(c),[]).reduce((a,c) => { a.indexOf(c) == -1 && a.push(c); return a; }, []);
-                states[id].transitions.push({ condition: tr.token, next: closureId, fixedStart: tr.fixedStart, fixedEnd: tr.fixedEnd, startGroup: startGr, endGroup: endGr });
+                let startGr = sameTokenTransactions.map(t => t.startGroup).reduce<number[]>((a,c) => c == null ? a : a.concat(c),[]).reduce<number[]>((a,c) => { a.indexOf(c) == -1 && a.push(c); return a; }, []);
+                let endGr = sameTokenTransactions.map(t => t.endGroup).reduce<number[]>((a,c) => c == null ? a : a.concat(c),[]).reduce<number[]>((a,c) => { a.indexOf(c) == -1 && a.push(c); return a; }, []);
+                states[id].transitions.push({ condition: tr.token!, next: closureId, fixedStart: tr.fixedStart, fixedEnd: tr.fixedEnd, startGroup: startGr, endGroup: endGr });
                 //console.log("FROM: ", id, "----", tr.fixedStart ? "(start of line)" : "", tr.token, tr.fixedEnd ? "(end of line)" : "", "---> ", closureId);
                 queue.unshift(closure);
             }
@@ -293,8 +326,8 @@ export class RegexBuilder {
         for (let state of states) {
             let charTransitions = state.transitions.filter(t => typeof t.condition == "string").sort((a, b) => a.condition > b.condition ? 1 : -1);
             if (charTransitions.length > 1) {
-                let classTransitions = [];
-                let condition = { fromChar: charTransitions[0].condition, toChar: charTransitions[0].condition };
+                let classTransitions: RegexStateTransition[] = [];
+                let condition: RangeCondition = { fromChar: <string>charTransitions[0].condition, toChar: <string>charTransitions[0].condition };
                 for (let i = 1; i <= charTransitions.length; i++) {
                     if (i < charTransitions.length
                         && (<string>charTransitions[i].condition).charCodeAt(0) == (<string>charTransitions[i - 1].condition).charCodeAt(0) + 1
@@ -304,7 +337,7 @@ export class RegexBuilder {
                         && charTransitions[i].final == charTransitions[i - 1].final
                         && JSON.stringify(charTransitions[i].startGroup) == JSON.stringify(charTransitions[i - 1].startGroup)
                         && JSON.stringify(charTransitions[i].endGroup) == JSON.stringify(charTransitions[i - 1].endGroup)) {
-                        condition.toChar = charTransitions[i].condition;
+                        condition.toChar = <string>charTransitions[i].condition;
                     } else {
                         if (condition.fromChar == condition.toChar) {
                             classTransitions.push(charTransitions[i - 1]);
@@ -312,7 +345,7 @@ export class RegexBuilder {
                             classTransitions.push({ ...charTransitions[i - 1], condition });
                         }
                         if (i < charTransitions.length)
-                            condition = { fromChar: charTransitions[i].condition, toChar: charTransitions[i].condition };
+                            condition = { fromChar: <string>charTransitions[i].condition, toChar: <string>charTransitions[i].condition };
                     }
                 }
                 state.transitions = classTransitions.concat(state.transitions.filter(t => typeof t.condition != "string"));
@@ -321,9 +354,9 @@ export class RegexBuilder {
         return states;
     }
 
-    static build(template): RegexMachine {
-        let { tokenTree } = RegexParser.parse(template);
-        let { transitions, nextFromState } = this.convert(tokenTree);
+    static build(template: string): RegexMachine {
+        const { tokenTree } = RegexParser.parse(template);
+        const { transitions, nextFromState } = this.convert(tokenTree!);
         let states = this.normalize(transitions, nextFromState);
         return { states: states };
     }

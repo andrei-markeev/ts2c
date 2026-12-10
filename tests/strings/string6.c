@@ -1707,6 +1707,419 @@ struct regex_match_struct_t regex_34_search(const char *str, int16_t capture) {
 
         if (state == 0) {
             if (ch == 'a') next = 1;
+            if (ch == 'b') next = 2;
+        }
+        if (state == 1) {
+            if (ch == 'a') next = 1;
+            if (ch == 'b') next = 2;
+        }
+
+        if (next == -1) {
+            if (state == 2)
+                break;
+            iterator = index;
+            index++;
+            state = 0;
+            end = -1;
+        } else {
+            state = next;
+            next = -1;
+        }
+
+        if (iterator == len-1 && index < len-1 && state != 2) {
+            if (end > -1)
+                break;
+            iterator = index;
+            index++;
+            state = 0;
+        }
+    }
+    if (end == -1 && state != 2)
+        index = -1;
+    result.index = index;
+    result.end = end == -1 ? iterator : end;
+    result.matches_count = 0;
+    return result;
+}
+struct regex_struct_t regex_34 = { "/a()*b/", regex_34_search };
+
+struct regex_match_struct_t regex_35_search(const char *str, int16_t capture) {
+    int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
+    struct regex_match_struct_t result;
+    char ch;
+
+    for (iterator = 0; iterator < len; iterator++) {
+        ch = str[iterator];
+
+        if (state == 0) {
+            if (ch == 'a') next = 1;
+            if (ch == 'b') next = 2;
+        }
+        if (state == 1) {
+            if (ch == 'b') next = 2;
+        }
+
+        if (next == -1) {
+            if (state == 2)
+                break;
+            iterator = index;
+            index++;
+            state = 0;
+            end = -1;
+        } else {
+            state = next;
+            next = -1;
+        }
+
+        if (iterator == len-1 && index < len-1 && state != 2) {
+            if (end > -1)
+                break;
+            iterator = index;
+            index++;
+            state = 0;
+        }
+    }
+    if (end == -1 && state != 2)
+        index = -1;
+    result.index = index;
+    result.end = end == -1 ? iterator : end;
+    result.matches_count = 0;
+    return result;
+}
+struct regex_struct_t regex_35 = { "/a()?b/", regex_35_search };
+
+struct regex_match_struct_t regex_36_search(const char *str, int16_t capture) {
+    int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
+    struct regex_match_struct_t result;
+    char ch;
+
+    for (iterator = 0; iterator < len; iterator++) {
+        ch = str[iterator];
+
+        if (state == 0) {
+            if (ch == 'a') next = 1;
+        }
+        if (state == 1) {
+            if (ch == 'a') next = 1;
+            if (ch == 'b') next = 2;
+        }
+
+        if (next == -1) {
+            if (state == 2)
+                break;
+            iterator = index;
+            index++;
+            state = 0;
+            end = -1;
+        } else {
+            state = next;
+            next = -1;
+        }
+
+        if (iterator == len-1 && index < len-1 && state != 2) {
+            if (end > -1)
+                break;
+            iterator = index;
+            index++;
+            state = 0;
+        }
+    }
+    if (end == -1 && state != 2)
+        index = -1;
+    result.index = index;
+    result.end = end == -1 ? iterator : end;
+    result.matches_count = 0;
+    return result;
+}
+struct regex_struct_t regex_36 = { "/a()+b/", regex_36_search };
+
+struct regex_match_struct_t regex_37_search(const char *str, int16_t capture) {
+    int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
+    struct regex_match_struct_t result;
+    char ch;
+
+    for (iterator = 0; iterator < len; iterator++) {
+        ch = str[iterator];
+
+        if (state == 0) {
+            if (ch == 'a') next = 1;
+            if (ch == 'b') next = 2;
+        }
+        if (state == 1) {
+            if (ch == 'a') next = 1;
+            if (ch == 'b') next = 2;
+        }
+
+        if (next == -1) {
+            if (state == 2)
+                break;
+            iterator = index;
+            index++;
+            state = 0;
+            end = -1;
+        } else {
+            state = next;
+            next = -1;
+        }
+
+        if (iterator == len-1 && index < len-1 && state != 2) {
+            if (end > -1)
+                break;
+            iterator = index;
+            index++;
+            state = 0;
+        }
+    }
+    if (end == -1 && state != 2)
+        index = -1;
+    result.index = index;
+    result.end = end == -1 ? iterator : end;
+    result.matches_count = 0;
+    return result;
+}
+struct regex_struct_t regex_37 = { "/a(?:)*b/", regex_37_search };
+
+struct regex_match_struct_t regex_38_search(const char *str, int16_t capture) {
+    int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
+    struct regex_match_struct_t result;
+    char ch;
+
+    for (iterator = 0; iterator < len; iterator++) {
+        ch = str[iterator];
+
+        if (state == 0) {
+            if (ch == 'a') next = 1;
+        }
+        if (state == 1) {
+            if (ch == ')') next = 2;
+        }
+        if (state == 2) {
+            if (ch == ')') next = 3;
+            if (ch == 'b') next = 4;
+        }
+        if (state == 3) {
+            if (ch == ')') next = 3;
+            if (ch == 'b') next = 4;
+        }
+
+        if (next == -1) {
+            if (state == 4)
+                break;
+            iterator = index;
+            index++;
+            state = 0;
+            end = -1;
+        } else {
+            state = next;
+            next = -1;
+        }
+
+        if (iterator == len-1 && index < len-1 && state != 4) {
+            if (end > -1)
+                break;
+            iterator = index;
+            index++;
+            state = 0;
+        }
+    }
+    if (end == -1 && state != 4)
+        index = -1;
+    result.index = index;
+    result.end = end == -1 ? iterator : end;
+    result.matches_count = 0;
+    return result;
+}
+struct regex_struct_t regex_38 = { "/a(())*b/", regex_38_search };
+
+struct regex_match_struct_t regex_39_search(const char *str, int16_t capture) {
+    int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
+    struct regex_match_struct_t result;
+    char ch;
+
+    for (iterator = 0; iterator < len; iterator++) {
+        ch = str[iterator];
+
+        if (state == 0) {
+            end = iterator;
+
+            if (ch == 'a') next = 1;
+        }
+
+        if (next == -1) {
+            if (state == 0 || state == 1)
+                break;
+            iterator = index;
+            index++;
+            state = 0;
+            end = -1;
+        } else {
+            state = next;
+            next = -1;
+        }
+
+        if (iterator == len-1 && index < len-1 && state != 0 && state != 1) {
+            if (end > -1)
+                break;
+            iterator = index;
+            index++;
+            state = 0;
+        }
+    }
+    if (end == -1 && state != 0 && state != 1)
+        index = -1;
+    result.index = index;
+    result.end = end == -1 ? iterator : end;
+    result.matches_count = 0;
+    return result;
+}
+struct regex_struct_t regex_39 = { "/a|()/", regex_39_search };
+
+struct regex_match_struct_t regex_40_search(const char *str, int16_t capture) {
+    int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
+    struct regex_match_struct_t result;
+
+    for (iterator = 0; iterator < len; iterator++) {
+        if (next == -1) {
+            if (state == 0)
+                break;
+            iterator = index;
+            index++;
+            state = 0;
+            end = -1;
+        } else {
+            state = next;
+            next = -1;
+        }
+
+        if (iterator == len-1 && index < len-1 && state != 0) {
+            if (end > -1)
+                break;
+            iterator = index;
+            index++;
+            state = 0;
+        }
+    }
+    if (end == -1 && state != 0)
+        index = -1;
+    result.index = index;
+    result.end = end == -1 ? iterator : end;
+    result.matches_count = 0;
+    return result;
+}
+struct regex_struct_t regex_40 = { "/()*/", regex_40_search };
+
+struct regex_match_struct_t regex_41_search(const char *str, int16_t capture) {
+    int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
+    struct regex_match_struct_t result;
+
+    for (iterator = 0; iterator < len; iterator++) {
+        if (next == -1) {
+            if (state == 0)
+                break;
+            iterator = index;
+            index++;
+            state = 0;
+            end = -1;
+        } else {
+            state = next;
+            next = -1;
+        }
+
+        if (iterator == len-1 && index < len-1 && state != 0) {
+            if (end > -1)
+                break;
+            iterator = index;
+            index++;
+            state = 0;
+        }
+    }
+    if (end == -1 && state != 0)
+        index = -1;
+    result.index = index;
+    result.end = end == -1 ? iterator : end;
+    result.matches_count = 0;
+    return result;
+}
+struct regex_struct_t regex_41 = { "/()?/", regex_41_search };
+
+struct regex_match_struct_t regex_42_search(const char *str, int16_t capture) {
+    int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
+    struct regex_match_struct_t result;
+
+    for (iterator = 0; iterator < len; iterator++) {
+        if (next == -1) {
+            if (state == 0)
+                break;
+            iterator = index;
+            index++;
+            state = 0;
+            end = -1;
+        } else {
+            state = next;
+            next = -1;
+        }
+
+        if (iterator == len-1 && index < len-1 && state != 0) {
+            if (end > -1)
+                break;
+            iterator = index;
+            index++;
+            state = 0;
+        }
+    }
+    if (end == -1 && state != 0)
+        index = -1;
+    result.index = index;
+    result.end = end == -1 ? iterator : end;
+    result.matches_count = 0;
+    return result;
+}
+struct regex_struct_t regex_42 = { "/()+/", regex_42_search };
+
+struct regex_match_struct_t regex_43_search(const char *str, int16_t capture) {
+    int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
+    struct regex_match_struct_t result;
+
+    for (iterator = 0; iterator < len; iterator++) {
+        if (next == -1) {
+            if (state == 0)
+                break;
+            iterator = index;
+            index++;
+            state = 0;
+            end = -1;
+        } else {
+            state = next;
+            next = -1;
+        }
+
+        if (iterator == len-1 && index < len-1 && state != 0) {
+            if (end > -1)
+                break;
+            iterator = index;
+            index++;
+            state = 0;
+        }
+    }
+    if (end == -1 && state != 0)
+        index = -1;
+    result.index = index;
+    result.end = end == -1 ? iterator : end;
+    result.matches_count = 0;
+    return result;
+}
+struct regex_struct_t regex_43 = { "/(?:)*/", regex_43_search };
+
+struct regex_match_struct_t regex_44_search(const char *str, int16_t capture) {
+    int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
+    struct regex_match_struct_t result;
+    char ch;
+
+    for (iterator = 0; iterator < len; iterator++) {
+        ch = str[iterator];
+
+        if (state == 0) {
+            if (ch == 'a') next = 1;
         }
         if (state == 1) {
             if (ch == '(') next = 2;
@@ -1742,9 +2155,9 @@ struct regex_match_struct_t regex_34_search(const char *str, int16_t capture) {
     result.matches_count = 0;
     return result;
 }
-struct regex_struct_t regex_34 = { "/a\\(b/", regex_34_search };
+struct regex_struct_t regex_44 = { "/a\\(b/", regex_44_search };
 
-struct regex_match_struct_t regex_35_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_45_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -1791,9 +2204,9 @@ struct regex_match_struct_t regex_35_search(const char *str, int16_t capture) {
     result.matches_count = 0;
     return result;
 }
-struct regex_struct_t regex_35 = { "/a\\(*b/", regex_35_search };
+struct regex_struct_t regex_45 = { "/a\\(*b/", regex_45_search };
 
-struct regex_match_struct_t regex_36_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_46_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -1838,9 +2251,9 @@ struct regex_match_struct_t regex_36_search(const char *str, int16_t capture) {
     result.matches_count = 0;
     return result;
 }
-struct regex_struct_t regex_36 = { "/a\\\\b/", regex_36_search };
+struct regex_struct_t regex_46 = { "/a\\\\b/", regex_46_search };
 
-struct regex_match_struct_t regex_37_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_47_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -1895,9 +2308,9 @@ struct regex_match_struct_t regex_37_search(const char *str, int16_t capture) {
     result.matches_count = 2;
     return result;
 }
-struct regex_struct_t regex_37 = { "/((a))/", regex_37_search };
+struct regex_struct_t regex_47 = { "/((a))/", regex_47_search };
 
-struct regex_match_struct_t regex_38_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_48_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -1968,9 +2381,9 @@ struct regex_match_struct_t regex_38_search(const char *str, int16_t capture) {
     result.matches_count = 2;
     return result;
 }
-struct regex_struct_t regex_38 = { "/(a)b(c)/", regex_38_search };
+struct regex_struct_t regex_48 = { "/(a)b(c)/", regex_48_search };
 
-struct regex_match_struct_t regex_39_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_49_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -2017,9 +2430,9 @@ struct regex_match_struct_t regex_39_search(const char *str, int16_t capture) {
     result.matches_count = 0;
     return result;
 }
-struct regex_struct_t regex_39 = { "/a+b+c/", regex_39_search };
+struct regex_struct_t regex_49 = { "/a+b+c/", regex_49_search };
 
-struct regex_match_struct_t regex_40_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_50_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -2081,9 +2494,9 @@ struct regex_match_struct_t regex_40_search(const char *str, int16_t capture) {
     result.matches_count = 1;
     return result;
 }
-struct regex_struct_t regex_40 = { "/(a+|b)*/", regex_40_search };
+struct regex_struct_t regex_50 = { "/(a+|b)*/", regex_50_search };
 
-struct regex_match_struct_t regex_41_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_51_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -2143,9 +2556,9 @@ struct regex_match_struct_t regex_41_search(const char *str, int16_t capture) {
     result.matches_count = 1;
     return result;
 }
-struct regex_struct_t regex_41 = { "/(a+|b)+/", regex_41_search };
+struct regex_struct_t regex_51 = { "/(a+|b)+/", regex_51_search };
 
-struct regex_match_struct_t regex_42_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_52_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -2209,9 +2622,9 @@ struct regex_match_struct_t regex_42_search(const char *str, int16_t capture) {
     result.matches_count = 1;
     return result;
 }
-struct regex_struct_t regex_42 = { "/(a+|b)?/", regex_42_search };
+struct regex_struct_t regex_52 = { "/(a+|b)?/", regex_52_search };
 
-struct regex_match_struct_t regex_43_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_53_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -2257,9 +2670,9 @@ struct regex_match_struct_t regex_43_search(const char *str, int16_t capture) {
     result.matches_count = 0;
     return result;
 }
-struct regex_struct_t regex_43 = { "/[^ab]*/", regex_43_search };
+struct regex_struct_t regex_53 = { "/[^ab]*/", regex_53_search };
 
-struct regex_match_struct_t regex_44_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_54_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -2305,9 +2718,9 @@ struct regex_match_struct_t regex_44_search(const char *str, int16_t capture) {
     result.matches_count = 0;
     return result;
 }
-struct regex_struct_t regex_44 = { "/a*/", regex_44_search };
+struct regex_struct_t regex_54 = { "/a*/", regex_54_search };
 
-struct regex_match_struct_t regex_45_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_55_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -2346,9 +2759,9 @@ struct regex_match_struct_t regex_45_search(const char *str, int16_t capture) {
     result.matches_count = 0;
     return result;
 }
-struct regex_struct_t regex_45 = { "/a|b|c|d|e/", regex_45_search };
+struct regex_struct_t regex_55 = { "/a|b|c|d|e/", regex_55_search };
 
-struct regex_match_struct_t regex_46_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_56_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -2409,9 +2822,9 @@ struct regex_match_struct_t regex_46_search(const char *str, int16_t capture) {
     result.matches_count = 1;
     return result;
 }
-struct regex_struct_t regex_46 = { "/(a|b|c|d|e)f/", regex_46_search };
+struct regex_struct_t regex_56 = { "/(a|b|c|d|e)f/", regex_56_search };
 
-struct regex_match_struct_t regex_47_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_57_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -2470,9 +2883,9 @@ struct regex_match_struct_t regex_47_search(const char *str, int16_t capture) {
     result.matches_count = 0;
     return result;
 }
-struct regex_struct_t regex_47 = { "/abcd*efg/", regex_47_search };
+struct regex_struct_t regex_57 = { "/abcd*efg/", regex_57_search };
 
-struct regex_match_struct_t regex_48_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_58_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -2521,9 +2934,9 @@ struct regex_match_struct_t regex_48_search(const char *str, int16_t capture) {
     result.matches_count = 0;
     return result;
 }
-struct regex_struct_t regex_48 = { "/ab*/", regex_48_search };
+struct regex_struct_t regex_58 = { "/ab*/", regex_58_search };
 
-struct regex_match_struct_t regex_49_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_59_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -2591,9 +3004,9 @@ struct regex_match_struct_t regex_49_search(const char *str, int16_t capture) {
     result.matches_count = 1;
     return result;
 }
-struct regex_struct_t regex_49 = { "/(ab|cd)e/", regex_49_search };
+struct regex_struct_t regex_59 = { "/(ab|cd)e/", regex_59_search };
 
-struct regex_match_struct_t regex_50_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_60_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -2638,9 +3051,9 @@ struct regex_match_struct_t regex_50_search(const char *str, int16_t capture) {
     result.matches_count = 0;
     return result;
 }
-struct regex_struct_t regex_50 = { "/[abhgefdc]ij/", regex_50_search };
+struct regex_struct_t regex_60 = { "/[abhgefdc]ij/", regex_60_search };
 
-struct regex_match_struct_t regex_51_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_61_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -2708,9 +3121,9 @@ struct regex_match_struct_t regex_51_search(const char *str, int16_t capture) {
     result.matches_count = 1;
     return result;
 }
-struct regex_struct_t regex_51 = { "/^(ab|cd)e/", regex_51_search };
+struct regex_struct_t regex_61 = { "/^(ab|cd)e/", regex_61_search };
 
-struct regex_match_struct_t regex_52_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_62_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -2787,9 +3200,9 @@ struct regex_match_struct_t regex_52_search(const char *str, int16_t capture) {
     result.matches_count = 1;
     return result;
 }
-struct regex_struct_t regex_52 = { "/(abc|)ef/", regex_52_search };
+struct regex_struct_t regex_62 = { "/(abc|)ef/", regex_62_search };
 
-struct regex_match_struct_t regex_53_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_63_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -2858,9 +3271,9 @@ struct regex_match_struct_t regex_53_search(const char *str, int16_t capture) {
     result.matches_count = 1;
     return result;
 }
-struct regex_struct_t regex_53 = { "/(a|b)c*d/", regex_53_search };
+struct regex_struct_t regex_63 = { "/(a|b)c*d/", regex_63_search };
 
-struct regex_match_struct_t regex_54_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_64_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -2922,9 +3335,9 @@ struct regex_match_struct_t regex_54_search(const char *str, int16_t capture) {
     result.matches_count = 1;
     return result;
 }
-struct regex_struct_t regex_54 = { "/(ab|ab*)bc/", regex_54_search };
+struct regex_struct_t regex_64 = { "/(ab|ab*)bc/", regex_64_search };
 
-struct regex_match_struct_t regex_55_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_65_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -3000,9 +3413,9 @@ struct regex_match_struct_t regex_55_search(const char *str, int16_t capture) {
     result.matches_count = 1;
     return result;
 }
-struct regex_struct_t regex_55 = { "/a([bc]*)c*/", regex_55_search };
+struct regex_struct_t regex_65 = { "/a([bc]*)c*/", regex_65_search };
 
-struct regex_match_struct_t regex_56_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_66_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -3076,9 +3489,9 @@ struct regex_match_struct_t regex_56_search(const char *str, int16_t capture) {
     result.matches_count = 2;
     return result;
 }
-struct regex_struct_t regex_56 = { "/a([bc]*)(c*d)/", regex_56_search };
+struct regex_struct_t regex_66 = { "/a([bc]*)(c*d)/", regex_66_search };
 
-struct regex_match_struct_t regex_57_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_67_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -3153,9 +3566,9 @@ struct regex_match_struct_t regex_57_search(const char *str, int16_t capture) {
     result.matches_count = 2;
     return result;
 }
-struct regex_struct_t regex_57 = { "/a([bc]+)(c*d)/", regex_57_search };
+struct regex_struct_t regex_67 = { "/a([bc]+)(c*d)/", regex_67_search };
 
-struct regex_match_struct_t regex_58_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_68_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -3227,9 +3640,9 @@ struct regex_match_struct_t regex_58_search(const char *str, int16_t capture) {
     result.matches_count = 2;
     return result;
 }
-struct regex_struct_t regex_58 = { "/a([bc]*)(c+d)/", regex_58_search };
+struct regex_struct_t regex_68 = { "/a([bc]*)(c+d)/", regex_68_search };
 
-struct regex_match_struct_t regex_59_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_69_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -3300,9 +3713,9 @@ struct regex_match_struct_t regex_59_search(const char *str, int16_t capture) {
     result.matches_count = 0;
     return result;
 }
-struct regex_struct_t regex_59 = { "/a[bcd]*dcdcde/", regex_59_search };
+struct regex_struct_t regex_69 = { "/a[bcd]*dcdcde/", regex_69_search };
 
-struct regex_match_struct_t regex_60_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_70_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -3372,9 +3785,9 @@ struct regex_match_struct_t regex_60_search(const char *str, int16_t capture) {
     result.matches_count = 0;
     return result;
 }
-struct regex_struct_t regex_60 = { "/a[bcd]+dcdcde/", regex_60_search };
+struct regex_struct_t regex_70 = { "/a[bcd]+dcdcde/", regex_70_search };
 
-struct regex_match_struct_t regex_61_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_71_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -3440,9 +3853,9 @@ struct regex_match_struct_t regex_61_search(const char *str, int16_t capture) {
     result.matches_count = 1;
     return result;
 }
-struct regex_struct_t regex_61 = { "/(ab|a)b*c/", regex_61_search };
+struct regex_struct_t regex_71 = { "/(ab|a)b*c/", regex_71_search };
 
-struct regex_match_struct_t regex_62_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_72_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -3525,9 +3938,9 @@ struct regex_match_struct_t regex_62_search(const char *str, int16_t capture) {
     result.matches_count = 4;
     return result;
 }
-struct regex_struct_t regex_62 = { "/((a)(b)c)(d)/", regex_62_search };
+struct regex_struct_t regex_72 = { "/((a)(b)c)(d)/", regex_72_search };
 
-struct regex_match_struct_t regex_63_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_73_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -3584,9 +3997,9 @@ struct regex_match_struct_t regex_63_search(const char *str, int16_t capture) {
     result.matches_count = 0;
     return result;
 }
-struct regex_struct_t regex_63 = { "/[a-zA-Z_][a-zA-Z0-9_]*/", regex_63_search };
+struct regex_struct_t regex_73 = { "/[a-zA-Z_][a-zA-Z0-9_]*/", regex_73_search };
 
-struct regex_match_struct_t regex_64_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_74_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -3670,9 +4083,9 @@ struct regex_match_struct_t regex_64_search(const char *str, int16_t capture) {
     result.matches_count = 1;
     return result;
 }
-struct regex_struct_t regex_64 = { "/^a(bc+|b[eh])g|.h$/", regex_64_search };
+struct regex_struct_t regex_74 = { "/^a(bc+|b[eh])g|.h$/", regex_74_search };
 
-struct regex_match_struct_t regex_65_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_75_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -3779,9 +4192,9 @@ struct regex_match_struct_t regex_65_search(const char *str, int16_t capture) {
     result.matches_count = 2;
     return result;
 }
-struct regex_struct_t regex_65 = { "/(bc+d$|ef*g.|h?i(j|k))/", regex_65_search };
+struct regex_struct_t regex_75 = { "/(bc+d$|ef*g.|h?i(j|k))/", regex_75_search };
 
-struct regex_match_struct_t regex_66_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_76_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -3836,9 +4249,9 @@ struct regex_match_struct_t regex_66_search(const char *str, int16_t capture) {
     result.matches_count = 9;
     return result;
 }
-struct regex_struct_t regex_66 = { "/(((((((((a)))))))))/", regex_66_search };
+struct regex_struct_t regex_76 = { "/(((((((((a)))))))))/", regex_76_search };
 
-struct regex_match_struct_t regex_67_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_77_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -3940,9 +4353,9 @@ struct regex_match_struct_t regex_67_search(const char *str, int16_t capture) {
     result.matches_count = 0;
     return result;
 }
-struct regex_struct_t regex_67 = { "/multiple words of text/", regex_67_search };
+struct regex_struct_t regex_77 = { "/multiple words of text/", regex_77_search };
 
-struct regex_match_struct_t regex_68_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_78_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -4020,9 +4433,9 @@ struct regex_match_struct_t regex_68_search(const char *str, int16_t capture) {
     result.matches_count = 0;
     return result;
 }
-struct regex_struct_t regex_68 = { "/multiple words/", regex_68_search };
+struct regex_struct_t regex_78 = { "/multiple words/", regex_78_search };
 
-struct regex_match_struct_t regex_69_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_79_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -4100,9 +4513,9 @@ struct regex_match_struct_t regex_69_search(const char *str, int16_t capture) {
     result.matches_count = 2;
     return result;
 }
-struct regex_struct_t regex_69 = { "/(.*)c(.*)/", regex_69_search };
+struct regex_struct_t regex_79 = { "/(.*)c(.*)/", regex_79_search };
 
-struct regex_match_struct_t regex_70_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_80_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -4206,9 +4619,9 @@ struct regex_match_struct_t regex_70_search(const char *str, int16_t capture) {
     result.matches_count = 2;
     return result;
 }
-struct regex_struct_t regex_70 = { "/\\((.*); (.*)\\)/", regex_70_search };
+struct regex_struct_t regex_80 = { "/\\((.*); (.*)\\)/", regex_80_search };
 
-struct regex_match_struct_t regex_71_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_81_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -4247,9 +4660,9 @@ struct regex_match_struct_t regex_71_search(const char *str, int16_t capture) {
     result.matches_count = 0;
     return result;
 }
-struct regex_struct_t regex_71 = { "/[k]/", regex_71_search };
+struct regex_struct_t regex_81 = { "/[k]/", regex_81_search };
 
-struct regex_match_struct_t regex_72_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_82_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -4295,9 +4708,9 @@ struct regex_match_struct_t regex_72_search(const char *str, int16_t capture) {
     result.matches_count = 0;
     return result;
 }
-struct regex_struct_t regex_72 = { "/a[-]?c/", regex_72_search };
+struct regex_struct_t regex_82 = { "/a[-]?c/", regex_82_search };
 
-struct regex_match_struct_t regex_73_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_83_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -4370,9 +4783,9 @@ struct regex_match_struct_t regex_73_search(const char *str, int16_t capture) {
     result.matches_count = 2;
     return result;
 }
-struct regex_struct_t regex_73 = { "/(a)(b)c|ab/", regex_73_search };
+struct regex_struct_t regex_83 = { "/(a)(b)c|ab/", regex_83_search };
 
-struct regex_match_struct_t regex_74_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_84_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -4431,9 +4844,9 @@ struct regex_match_struct_t regex_74_search(const char *str, int16_t capture) {
     result.matches_count = 1;
     return result;
 }
-struct regex_struct_t regex_74 = { "/(a)+x/", regex_74_search };
+struct regex_struct_t regex_84 = { "/(a)+x/", regex_84_search };
 
-struct regex_match_struct_t regex_75_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_85_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -4494,9 +4907,9 @@ struct regex_match_struct_t regex_75_search(const char *str, int16_t capture) {
     result.matches_count = 1;
     return result;
 }
-struct regex_struct_t regex_75 = { "/([ac])+x/", regex_75_search };
+struct regex_struct_t regex_85 = { "/([ac])+x/", regex_85_search };
 
-struct regex_match_struct_t regex_76_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_86_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -4587,9 +5000,9 @@ struct regex_match_struct_t regex_76_search(const char *str, int16_t capture) {
     result.matches_count = 1;
     return result;
 }
-struct regex_struct_t regex_76 = { "/([^\\/]*\\/)*sub1\\//", regex_76_search };
+struct regex_struct_t regex_86 = { "/([^\\/]*\\/)*sub1\\//", regex_86_search };
 
-struct regex_match_struct_t regex_77_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_87_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -4702,9 +5115,9 @@ struct regex_match_struct_t regex_77_search(const char *str, int16_t capture) {
     result.matches_count = 3;
     return result;
 }
-struct regex_struct_t regex_77 = { "/([^.]*)\\.([^:]*):[T ]+(.*)/", regex_77_search };
+struct regex_struct_t regex_87 = { "/([^.]*)\\.([^:]*):[T ]+(.*)/", regex_87_search };
 
-struct regex_match_struct_t regex_78_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_88_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -4770,9 +5183,9 @@ struct regex_match_struct_t regex_78_search(const char *str, int16_t capture) {
     result.matches_count = 1;
     return result;
 }
-struct regex_struct_t regex_78 = { "/([^N]*N)+/", regex_78_search };
+struct regex_struct_t regex_88 = { "/([^N]*N)+/", regex_88_search };
 
-struct regex_match_struct_t regex_79_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_89_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -4832,9 +5245,9 @@ struct regex_match_struct_t regex_79_search(const char *str, int16_t capture) {
     result.matches_count = 1;
     return result;
 }
-struct regex_struct_t regex_79 = { "/([abc]*)x/", regex_79_search };
+struct regex_struct_t regex_89 = { "/([abc]*)x/", regex_89_search };
 
-struct regex_match_struct_t regex_80_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_90_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -4900,9 +5313,9 @@ struct regex_match_struct_t regex_80_search(const char *str, int16_t capture) {
     result.matches_count = 1;
     return result;
 }
-struct regex_struct_t regex_80 = { "/([xyz]*)x/", regex_80_search };
+struct regex_struct_t regex_90 = { "/([xyz]*)x/", regex_90_search };
 
-struct regex_match_struct_t regex_81_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_91_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -4965,9 +5378,9 @@ struct regex_match_struct_t regex_81_search(const char *str, int16_t capture) {
     result.matches_count = 1;
     return result;
 }
-struct regex_struct_t regex_81 = { "/(a)+b|aac/", regex_81_search };
+struct regex_struct_t regex_91 = { "/(a)+b|aac/", regex_91_search };
 
-struct regex_match_struct_t regex_82_search(const char *str, int16_t capture) {
+struct regex_match_struct_t regex_92_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
     char ch;
@@ -5036,7 +5449,7 @@ struct regex_match_struct_t regex_82_search(const char *str, int16_t capture) {
     result.matches_count = 1;
     return result;
 }
-struct regex_struct_t regex_82 = { "/<(ht)*m/", regex_82_search };
+struct regex_struct_t regex_92 = { "/<(ht)*m/", regex_92_search };
 
 void print(const char * string, struct regex_struct_t regex, int16_t expect)
 {
@@ -5121,66 +5534,78 @@ int main(void) {
     print("abcd", regex_31, 0);
     print("def", regex_32, 1);
     print("b", regex_33, -1);
-    print("a(b", regex_34, 0);
-    print("ab", regex_35, 0);
-    print("a((b", regex_35, 0);
-    print("a\\b", regex_36, 0);
-    print("abc", regex_37, 0);
-    print("abc", regex_38, 0);
-    print("aabbabc", regex_39, 4);
-    print("ab", regex_40, 0);
-    print("ab", regex_41, 0);
-    print("ab", regex_42, 0);
-    print("cde", regex_43, 0);
+    print("b", regex_34, -1);
+    print("ab", regex_34, 0);
+    print("b", regex_35, -1);
+    print("ab", regex_36, 0);
+    print("aab", regex_36, 1);
+    print("b", regex_37, -1);
+    print("aab", regex_38, 1);
+    print("b", regex_39, 0);
+    print("abc", regex_40, 0);
+    print("abc", regex_41, 0);
+    print("", regex_42, 0);
+    print("", regex_43, 0);
+    print("a(b", regex_44, 0);
+    print("ab", regex_45, 0);
+    print("a((b", regex_45, 0);
+    print("a\\b", regex_46, 0);
+    print("abc", regex_47, 0);
+    print("abc", regex_48, 0);
+    print("aabbabc", regex_49, 4);
+    print("ab", regex_50, 0);
+    print("ab", regex_51, 0);
+    print("ab", regex_52, 0);
+    print("cde", regex_53, 0);
     print("", regex_11, -1);
-    print("", regex_44, 0);
-    print("e", regex_45, 0);
-    print("ef", regex_46, 0);
-    print("abcdefg", regex_47, 0);
-    print("xabyabbbz", regex_48, 1);
-    print("xayabbbz", regex_48, 1);
-    print("abcde", regex_49, 2);
-    print("hij", regex_50, 0);
-    print("abcde", regex_51, -1);
-    print("abcdef", regex_52, 4);
-    print("abcd", regex_53, 1);
-    print("abc", regex_54, 0);
-    print("abc", regex_55, 0);
-    print("abcd", regex_56, 0);
-    print("abcd", regex_57, 0);
-    print("abcd", regex_58, 0);
-    print("adcdcde", regex_59, 0);
-    print("adcdcde", regex_60, -1);
-    print("abc", regex_61, 0);
-    print("abcd", regex_62, 0);
-    print("alpha", regex_63, 0);
-    print("abh", regex_64, 1);
-    print("effgz", regex_65, 0);
-    print("ij", regex_65, 0);
-    print("effg", regex_65, -1);
-    print("bcdd", regex_65, -1);
-    print("reffgz", regex_65, 1);
-    print("a", regex_66, 0);
-    print("uh-uh", regex_67, -1);
-    print("multiple words, yeah", regex_68, 0);
-    print("abcde", regex_69, 0);
-    print("(a, b)", regex_70, -1);
-    print("ab", regex_71, -1);
-    print("ac", regex_72, 0);
-    print("ab", regex_73, 0);
-    print("aaax", regex_74, 0);
-    print("aacx", regex_75, 0);
-    print("d:msgs/tdir/sub1/trial/away.cpp", regex_76, 0);
-    print("sub1/trial/away.cpp", regex_76, 0);
-    print("some/things/sub2/sub1.cpp", regex_76, -1);
-    print("track1.title:TBlah blah blah", regex_77, 0);
-    print("abNNxyzN", regex_78, 0);
-    print("abNNxyz", regex_78, 0);
-    print("abcx", regex_79, 0);
-    print("abc", regex_79, -1);
-    print("abcx", regex_80, 3);
-    print("aac", regex_81, 0);
-    print("<html>", regex_82, 0);
+    print("", regex_54, 0);
+    print("e", regex_55, 0);
+    print("ef", regex_56, 0);
+    print("abcdefg", regex_57, 0);
+    print("xabyabbbz", regex_58, 1);
+    print("xayabbbz", regex_58, 1);
+    print("abcde", regex_59, 2);
+    print("hij", regex_60, 0);
+    print("abcde", regex_61, -1);
+    print("abcdef", regex_62, 4);
+    print("abcd", regex_63, 1);
+    print("abc", regex_64, 0);
+    print("abc", regex_65, 0);
+    print("abcd", regex_66, 0);
+    print("abcd", regex_67, 0);
+    print("abcd", regex_68, 0);
+    print("adcdcde", regex_69, 0);
+    print("adcdcde", regex_70, -1);
+    print("abc", regex_71, 0);
+    print("abcd", regex_72, 0);
+    print("alpha", regex_73, 0);
+    print("abh", regex_74, 1);
+    print("effgz", regex_75, 0);
+    print("ij", regex_75, 0);
+    print("effg", regex_75, -1);
+    print("bcdd", regex_75, -1);
+    print("reffgz", regex_75, 1);
+    print("a", regex_76, 0);
+    print("uh-uh", regex_77, -1);
+    print("multiple words, yeah", regex_78, 0);
+    print("abcde", regex_79, 0);
+    print("(a, b)", regex_80, -1);
+    print("ab", regex_81, -1);
+    print("ac", regex_82, 0);
+    print("ab", regex_83, 0);
+    print("aaax", regex_84, 0);
+    print("aacx", regex_85, 0);
+    print("d:msgs/tdir/sub1/trial/away.cpp", regex_86, 0);
+    print("sub1/trial/away.cpp", regex_86, 0);
+    print("some/things/sub2/sub1.cpp", regex_86, -1);
+    print("track1.title:TBlah blah blah", regex_87, 0);
+    print("abNNxyzN", regex_88, 0);
+    print("abNNxyz", regex_88, 0);
+    print("abcx", regex_89, 0);
+    print("abc", regex_89, -1);
+    print("abcx", regex_90, 3);
+    print("aac", regex_91, 0);
+    print("<html>", regex_92, 0);
     printf("Passed:");
     printf(" %d", matched);
     printf(" /");
