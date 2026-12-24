@@ -48,12 +48,18 @@ endif
 
 %.res: %.$(EXE_EXT)
 	@if [ -f "$*.stderr.expect" ]; then \
+		printf '%s\n' '$(RUNNER)"$<" > "$@" 2> "$@.stderr"'; \
 		$(RUNNER)"$<" > "$@" 2> "$@.stderr"; status=$$?; \
 		if [ $$status -eq 0 ] || [ $$status -eq 99 ]; then echo "Unexpected test status $$status: $<" >&2; exit 1; fi; \
+		printf '%s\n' 'diff --strip-trailing-cr "$@.expect" "$@"'; \
 		diff --strip-trailing-cr "$@.expect" "$@" && \
+		printf '%s\n' 'diff --strip-trailing-cr "$*.stderr.expect" "$@.stderr"' && \
 		diff --strip-trailing-cr "$*.stderr.expect" "$@.stderr" && rm -f "$@.stderr"; \
 	else \
-		$(RUNNER)"$<" > "$@" && diff --strip-trailing-cr "$@.expect" "$@"; \
+		printf '%s\n' '$(RUNNER)"$<" > "$@"'; \
+		$(RUNNER)"$<" > "$@" && \
+		printf '%s\n' 'diff --strip-trailing-cr "$@.expect" "$@"' && \
+		diff --strip-trailing-cr "$@.expect" "$@"; \
 	fi
 
 all: $(RES) $(ELF) $(C) $(MULTIFILE_RES)
