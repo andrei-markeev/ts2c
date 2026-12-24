@@ -28,3 +28,6 @@ console.log("abababc".match(/(a(ba)b+)+(c)/));
 // console.log("xxxxxy".match(/(x+x+)+y/));
 
 console.log("a cd".match(/[a ]*(c)?d/));
+console.log("ab".match(/a()b/));
+console.log("ab".match(/(?:a|())b/));
+console.log("ab".match(/a(())b/));

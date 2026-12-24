@@ -1,5 +1,7 @@
 export interface RegexMachine {
     states: RegexState[];
+    groupCount: number;
+    trackedGroupIds: number[];
 }
 
 export interface RegexState {
@@ -65,7 +67,24 @@ function isEndGroup(t: RegexToken | undefined): t is ComplexRegexToken & { endGr
 function isNotMarkerToken(t: RegexToken): t is SequenceToken | AnyOfToken | AnyCharExceptToken | string {
     return t != NOTHING && t != FIXED_START && t != FIXED_END && !isStartGroup(t) && !isEndGroup(t)
 }
+function consumesCharacters(t: RegexToken): boolean {
+    if (typeof t === "string")
+        return true;
+    if ("nothing" in t || "fixedStart" in t || "fixedEnd" in t || isStartGroup(t) || isEndGroup(t))
+        return false;
+    if ("anyCharExcept" in t)
+        return true;
+    return "tokens" in t && t.tokens.some(consumesCharacters);
+}
 export function isRangeCondition(t): t is RangeCondition { return t && !!t.fromChar && !!t.toChar || false };
+
+function isSameArray(a: number[], b: number[]): boolean {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) {
+        if (a[i] !== b[i]) return false;
+    }
+    return true;
+}
 
 class RegexParser {
 
@@ -239,14 +258,15 @@ export class RegexBuilder {
             transitions.filter(t => t.toState == finalState).forEach(t => t.fixedEnd = true)
         }
         let groupTok;
-        if (typeof token != "string" && isStartGroup(groupTok = token.tokens![0])) {
+        const hasConsumingGroupBody = typeof token != "string" && token.tokens!.some(consumesCharacters);
+        if (hasConsumingGroupBody && typeof token != "string" && isStartGroup(groupTok = token.tokens![0])) {
             transitions.filter(t => t.fromState == firstFromState).forEach(t => { 
                 t.startGroup = t.startGroup || [];
                 if (t.startGroup.indexOf(groupTok.startGroup) == -1) 
                     t.startGroup.push(groupTok.startGroup); 
             });
         }
-        if (typeof token != "string" && isEndGroup(groupTok = token.tokens![token.tokens!.length - 1])) {
+        if (hasConsumingGroupBody && typeof token != "string" && isEndGroup(groupTok = token.tokens![token.tokens!.length - 1])) {
             transitions.filter(t => t.toState == finalState).forEach(t => { 
                 t.endGroup = t.endGroup || []; 
                 if (t.endGroup.indexOf(groupTok.endGroup) == -1) 
@@ -335,8 +355,8 @@ export class RegexBuilder {
                         && charTransitions[i].fixedStart == charTransitions[i - 1].fixedStart
                         && charTransitions[i].fixedEnd == charTransitions[i - 1].fixedEnd
                         && charTransitions[i].final == charTransitions[i - 1].final
-                        && JSON.stringify(charTransitions[i].startGroup) == JSON.stringify(charTransitions[i - 1].startGroup)
-                        && JSON.stringify(charTransitions[i].endGroup) == JSON.stringify(charTransitions[i - 1].endGroup)) {
+                        && isSameArray(charTransitions[i].startGroup, charTransitions[i - 1].startGroup)
+                        && isSameArray(charTransitions[i].endGroup, charTransitions[i - 1].endGroup)) {
                         condition.toChar = <string>charTransitions[i].condition;
                     } else {
                         if (condition.fromChar == condition.toChar) {
@@ -355,10 +375,18 @@ export class RegexBuilder {
     }
 
     static build(template: string): RegexMachine {
-        const { tokenTree } = RegexParser.parse(template);
+        const { group, tokenTree } = RegexParser.parse(template);
         const { transitions, nextFromState } = this.convert(tokenTree!);
         let states = this.normalize(transitions, nextFromState);
-        return { states: states };
+        const trackedGroupIds: number[] = [];
+        for (const state of states) {
+            for (const transition of state.transitions) {
+                for (const group of (transition.startGroup || []).concat(transition.endGroup || []))
+                    if (trackedGroupIds.indexOf(group) == -1)
+                        trackedGroupIds.push(group);
+            }
+        }
+        return { states, groupCount: group, trackedGroupIds };
     }
 
 }

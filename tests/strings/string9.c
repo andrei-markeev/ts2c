@@ -166,6 +166,15 @@ static int16_t l;
 static struct array_string_t * tmp_result_4;
 static struct array_string_t * match_array_6;
 static int16_t m;
+static struct array_string_t * tmp_result_5;
+static struct array_string_t * match_array_7;
+static int16_t n;
+static struct array_string_t * tmp_result_6;
+static struct array_string_t * match_array_8;
+static int16_t i_2;
+static struct array_string_t * tmp_result_7;
+static struct array_string_t * match_array_9;
+static int16_t i_3;
 
 struct regex_match_struct_t regex_2_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
@@ -859,6 +868,175 @@ struct regex_match_struct_t regex_7_search(const char *str, int16_t capture) {
 }
 struct regex_struct_t regex_7 = { "/[a ]*(c)?d/", regex_7_search };
 
+struct regex_match_struct_t regex_8_search(const char *str, int16_t capture) {
+    int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
+    struct regex_match_struct_t result;
+    char ch;
+
+    if (capture) {
+        result.matches = malloc(1 * sizeof(*result.matches));
+        assert(result.matches != NULL);
+        regex_clear_matches(&result, 1);
+    }
+
+    for (iterator = 0; iterator < len; iterator++) {
+        ch = str[iterator];
+
+        if (state == 0) {
+            if (ch == 'a') next = 1;
+        }
+        if (state == 1) {
+            if (ch == 'b') next = 2;
+        }
+
+        if (next == -1) {
+            if (state == 2)
+                break;
+            iterator = index;
+            index++;
+            state = 0;
+            end = -1;
+            if (capture) {
+                regex_clear_matches(&result, 1);
+            }
+        } else {
+            state = next;
+            next = -1;
+        }
+
+        if (iterator == len-1 && index < len-1 && state != 2) {
+            if (end > -1)
+                break;
+            iterator = index;
+            index++;
+            state = 0;
+            if (capture) {
+                regex_clear_matches(&result, 1);
+            }
+        }
+    }
+    if (end == -1 && state != 2)
+        index = -1;
+    result.index = index;
+    result.end = end == -1 ? iterator : end;
+    result.matches_count = 1;
+    return result;
+}
+struct regex_struct_t regex_8 = { "/a()b/", regex_8_search };
+
+struct regex_match_struct_t regex_9_search(const char *str, int16_t capture) {
+    int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
+    struct regex_match_struct_t result;
+    char ch;
+
+    if (capture) {
+        result.matches = malloc(1 * sizeof(*result.matches));
+        assert(result.matches != NULL);
+        regex_clear_matches(&result, 1);
+    }
+
+    for (iterator = 0; iterator < len; iterator++) {
+        ch = str[iterator];
+
+        if (state == 0) {
+            if (ch == 'a') next = 1;
+            if (ch == 'b') next = 2;
+        }
+        if (state == 1) {
+            if (ch == 'b') next = 2;
+        }
+
+        if (next == -1) {
+            if (state == 2)
+                break;
+            iterator = index;
+            index++;
+            state = 0;
+            end = -1;
+            if (capture) {
+                regex_clear_matches(&result, 1);
+            }
+        } else {
+            state = next;
+            next = -1;
+        }
+
+        if (iterator == len-1 && index < len-1 && state != 2) {
+            if (end > -1)
+                break;
+            iterator = index;
+            index++;
+            state = 0;
+            if (capture) {
+                regex_clear_matches(&result, 1);
+            }
+        }
+    }
+    if (end == -1 && state != 2)
+        index = -1;
+    result.index = index;
+    result.end = end == -1 ? iterator : end;
+    result.matches_count = 1;
+    return result;
+}
+struct regex_struct_t regex_9 = { "/(?:a|())b/", regex_9_search };
+
+struct regex_match_struct_t regex_10_search(const char *str, int16_t capture) {
+    int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
+    struct regex_match_struct_t result;
+    char ch;
+
+    if (capture) {
+        result.matches = malloc(2 * sizeof(*result.matches));
+        assert(result.matches != NULL);
+        regex_clear_matches(&result, 2);
+    }
+
+    for (iterator = 0; iterator < len; iterator++) {
+        ch = str[iterator];
+
+        if (state == 0) {
+            if (ch == 'a') next = 1;
+        }
+        if (state == 1) {
+            if (ch == 'b') next = 2;
+        }
+
+        if (next == -1) {
+            if (state == 2)
+                break;
+            iterator = index;
+            index++;
+            state = 0;
+            end = -1;
+            if (capture) {
+                regex_clear_matches(&result, 2);
+            }
+        } else {
+            state = next;
+            next = -1;
+        }
+
+        if (iterator == len-1 && index < len-1 && state != 2) {
+            if (end > -1)
+                break;
+            iterator = index;
+            index++;
+            state = 0;
+            if (capture) {
+                regex_clear_matches(&result, 2);
+            }
+        }
+    }
+    if (end == -1 && state != 2)
+        index = -1;
+    result.index = index;
+    result.end = end == -1 ? iterator : end;
+    result.matches_count = 2;
+    return result;
+}
+struct regex_struct_t regex_10 = { "/a(())b/", regex_10_search };
+
 struct regex_match_struct_t regex_search(const char *str, int16_t capture) {
     int16_t state = 0, next = -1, iterator, len = strlen(str), index = 0, end = -1;
     struct regex_match_struct_t result;
@@ -978,6 +1156,33 @@ int main(void) {
         printf("\"%s\"", tmp_result_4->data[m]);
     }
     printf(" ]\n");
+    match_array_7 = regex_match(regex_8, "ab");
+    tmp_result_5 = ((void *)match_array_7);
+    printf("[ ");
+    for (n = 0; n < tmp_result_5->size; n++) {
+        if (n != 0)
+            printf(", ");
+        printf("\"%s\"", tmp_result_5->data[n]);
+    }
+    printf(" ]\n");
+    match_array_8 = regex_match(regex_9, "ab");
+    tmp_result_6 = ((void *)match_array_8);
+    printf("[ ");
+    for (i_2 = 0; i_2 < tmp_result_6->size; i_2++) {
+        if (i_2 != 0)
+            printf(", ");
+        printf("\"%s\"", tmp_result_6->data[i_2]);
+    }
+    printf(" ]\n");
+    match_array_9 = regex_match(regex_10, "ab");
+    tmp_result_7 = ((void *)match_array_9);
+    printf("[ ");
+    for (i_3 = 0; i_3 < tmp_result_7->size; i_3++) {
+        if (i_3 != 0)
+            printf(", ");
+        printf("\"%s\"", tmp_result_7->data[i_3]);
+    }
+    printf(" ]\n");
     for (gc_i = 0; gc_i < (match_array ? match_array->size : 0); gc_i++) free((void*)match_array->data[gc_i]);
     for (gc_i = 0; gc_i < (match_array_2 ? match_array_2->size : 0); gc_i++) free((void*)match_array_2->data[gc_i]);
     for (gc_i = 0; gc_i < (match2 ? match2->size : 0); gc_i++) free((void*)match2->data[gc_i]);
@@ -985,6 +1190,9 @@ int main(void) {
     for (gc_i = 0; gc_i < (match_array_4 ? match_array_4->size : 0); gc_i++) free((void*)match_array_4->data[gc_i]);
     for (gc_i = 0; gc_i < (match_array_5 ? match_array_5->size : 0); gc_i++) free((void*)match_array_5->data[gc_i]);
     for (gc_i = 0; gc_i < (match_array_6 ? match_array_6->size : 0); gc_i++) free((void*)match_array_6->data[gc_i]);
+    for (gc_i = 0; gc_i < (match_array_7 ? match_array_7->size : 0); gc_i++) free((void*)match_array_7->data[gc_i]);
+    for (gc_i = 0; gc_i < (match_array_8 ? match_array_8->size : 0); gc_i++) free((void*)match_array_8->data[gc_i]);
+    for (gc_i = 0; gc_i < (match_array_9 ? match_array_9->size : 0); gc_i++) free((void*)match_array_9->data[gc_i]);
     free(match_array ? match_array->data : NULL);
     free(match_array);
     free(match_array_2 ? match_array_2->data : NULL);
@@ -1000,6 +1208,12 @@ int main(void) {
     free(match_array_5);
     free(match_array_6 ? match_array_6->data : NULL);
     free(match_array_6);
+    free(match_array_7 ? match_array_7->data : NULL);
+    free(match_array_7);
+    free(match_array_8 ? match_array_8->data : NULL);
+    free(match_array_8);
+    free(match_array_9 ? match_array_9->data : NULL);
+    free(match_array_9);
     for (gc_i = 0; gc_i < gc_main_arrays_c->size; gc_i++) {
         for (gc_j = 0; gc_j < (gc_main_arrays_c->data[gc_i] ? gc_main_arrays_c->data[gc_i]->size : 0); gc_j++)
             free((void*)gc_main_arrays_c->data[gc_i]->data[gc_j]);

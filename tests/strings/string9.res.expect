@@ -6,3 +6,6 @@ lo worl
 [ "</body>", "body" ]
 [ "ababc", "abab", "ba", "c" ]
 [ "a cd", "c" ]
+[ "ab", "" ]
+[ "ab", "" ]
+[ "ab", "", "" ]
