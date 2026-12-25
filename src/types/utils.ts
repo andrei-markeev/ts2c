@@ -293,7 +293,7 @@ export function isNewExpression(n: kataw.SyntaxNode | null | undefined): n is ka
 export function isNewExpressionArgument(n: kataw.SyntaxNode | null | undefined): n is kataw.ArgumentListElement {
     return !!n && !!n.parent && n.parent.kind === kataw.SyntaxKind.ArgumentList && n.parent.parent?.kind === kataw.SyntaxKind.NewExpression;
 }
-export function operandsToNumber(leftType: CType, op: kataw.SyntaxKind, rightType: CType) {
+export function operandsToNumber(leftType: CType | null, op: kataw.SyntaxKind, rightType: CType | null) {
     return isNumberOp(op) || isIntegerOp(op)
         || op == kataw.SyntaxKind.Add && !toNumberCanBeNaN(leftType) && !toNumberCanBeNaN(rightType)
         || isRelationalOp(op) && (leftType !== StringVarType || rightType !== StringVarType);

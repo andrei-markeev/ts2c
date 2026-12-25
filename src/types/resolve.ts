@@ -9,8 +9,8 @@ import { TypeHelper } from './typehelper';
 import { SyntaxNode } from '@andrei-markeev/kataw';
 import { SymbolsHelper } from '../symbols';
 
-type NodeFunc<T extends kataw.SyntaxNode> = { (n: T): kataw.SyntaxNode };
-type NodeResolver<T extends kataw.SyntaxNode> = { getNode?: NodeFunc<T>, getType?: { (n: T): CType } };
+type NodeFunc<T extends kataw.SyntaxNode> = { (n: T): kataw.SyntaxNode | null | undefined };
+type NodeResolver<T extends kataw.SyntaxNode> = { getNode?: NodeFunc<T>, getType?: { (n: T): CType | null | undefined } };
 type Equality<T extends kataw.SyntaxNode> = [{ (n): n is T }, NodeFunc<T>, NodeResolver<T>];
 
 export class TypeResolver {
@@ -32,7 +32,7 @@ export class TypeResolver {
         const finder = new CircularTypesFinder(allNodes, this.symbolsHelper);
         const circularAssignments = finder.findCircularAssignments();
 
-        const type = <T extends kataw.SyntaxNode>(t: { (n: T): CType } | string): NodeResolver<T> => ({ getType: typeof (t) === "string" ? _ => t : t });
+        const type = <T extends kataw.SyntaxNode>(t: { (n: T): CType | null | undefined } | string): NodeResolver<T> => ({ getType: typeof (t) === "string" ? _ => t : t });
         const struct = (prop: string, pos: number, elemType: CType = PointerVarType, recursive: boolean = false): StructType => new StructType({ [prop]: { type: elemType, order: pos, recursive } });
 
         let typeEqualities: Equality<any>[] = [];
@@ -53,7 +53,7 @@ export class TypeResolver {
                     if (mergeResult.replaced)
                         elemType = mergeResult.type;
                 }
-                return new DictType(elemType);
+                return new DictType(elemType ?? PointerVarType);
             }
             const props: Record<string, { type: CType, order: number }> = {};
             for (let i = 0; i < n.propertyList.properties.length - 1; i++) {
@@ -65,7 +65,7 @@ export class TypeResolver {
         }));
 
         addEquality(isArrayLiteral, n => n, type(n => {
-            let elemType = null;
+            let elemType: CType | null = null;
             for (const elem of n.elementList.elements) {
                 const type = this.typeHelper.getCType(elem);
                 if (type) {
@@ -94,7 +94,7 @@ export class TypeResolver {
                 : null;
         }));
         addEquality(isArrayLiteralElement, n => n, type(elem => {
-            const arrayLiteral = <kataw.ArrayLiteral>elem.parent.parent;
+            const arrayLiteral = elem.parent?.parent;
             const arrType = this.typeHelper.getCType(arrayLiteral);
             return arrType && arrType instanceof ArrayType ? arrType.elementType
                 : arrType === UniversalVarType ? UniversalVarType
@@ -117,12 +117,12 @@ export class TypeResolver {
             if (propName)
                 return struct(propName, n.start, this.typeHelper.getCType(n) || PointerVarType)
             else
-                return new DictType(this.typeHelper.getCType(n));
+                return new DictType(this.typeHelper.getCType(n) ?? PointerVarType);
         }));
         addEquality(isPropertyDefinition, n => n, type(n => {
             const propName = (kataw.isIdentifier(n.left) || isStringLiteralAsIdentifier(n.left)) && n.left.text;
             const type = this.typeHelper.getCType(n.parent.parent);
-            return type instanceof StructType ? type.properties[propName]
+            return type instanceof StructType && typeof propName === "string" ? type.properties[propName]
                 : type instanceof DictType ? type.elementType
                 : null;
         }));
@@ -133,12 +133,12 @@ export class TypeResolver {
             else
                 return null;
         }));
-        addEquality(isIdentifierProperty, n => n.parent.parent, type(n => {
+        addEquality(isIdentifierProperty, n => n.parent?.parent, type(n => {
             return struct(n.text, n.start, this.typeHelper.getCType(n) || PointerVarType)
         }));
         addEquality(isIdentifierProperty, n => n, type(n => {
             const propName = n.text;
-            const type = this.typeHelper.getCType(n.parent.parent);
+            const type = this.typeHelper.getCType(n.parent?.parent);
             return type instanceof StructType ? type.properties[propName]
                 : type instanceof DictType ? type.elementType
                 : null;
@@ -249,9 +249,14 @@ export class TypeResolver {
 
         // functions
         addEquality(isCall, n => n.expression, n => kataw.isIdentifier(n.expression) ? this.typeHelper.getDeclaration(n.expression) : null);
-        addEquality(isCall, n => n.expression, type(n => this.typeHelper.getCType(n) ? new FuncType({ returnType: this.typeHelper.getCType(n), parameterTypes: n.argumentList.elements.map(arg => this.typeHelper.getCType(arg)) }) : null));
+        addEquality(isCall, n => n.expression, type(n => {
+            const returnType = this.typeHelper.getCType(n);
+            return returnType ? new FuncType({ returnType, parameterTypes: n.argumentList.elements.map(arg => this.typeHelper.getCType(arg)) }) : null;
+        }));
         addEquality(isCallArgument, n => n, n => {
-            const call = <kataw.CallExpression>n.parent.parent;
+            const call = n.parent?.parent;
+            if (!isCall(call))
+                return null;
             const argIndex = call.argumentList.elements.indexOf(n);
             const decl = kataw.isIdentifier(call.expression) ? this.typeHelper.getDeclaration(call.expression) : null;
             if (decl && isFunctionDeclaration(decl.parent)) {
@@ -293,13 +298,15 @@ export class TypeResolver {
             : FuncType.getInstanceType(this.typeHelper, n.expression)
         ));
         addEquality(isNewExpressionArgument, n => n, n => {
-            const newExpr = <kataw.NewExpression>n.parent.parent;
+            const newExpr = n.parent?.parent;
+            if (!isNewExpression(newExpr) || !newExpr.argumentList)
+                return null;
             const argIndex = newExpr.argumentList.elements.indexOf(n);
             const funcName = kataw.isIdentifier(newExpr.expression) ? this.typeHelper.getDeclaration(newExpr.expression) : null;
             return funcName && isFunctionDeclaration(funcName.parent) ? funcName.parent.formalParameterList.formalParameters[argIndex] : null
         });
         addEquality(isThisKeyword, n => findParentFunction(n), type(n => {
-            return new FuncType({ instanceType: this.typeHelper.getCType(n) })
+            return new FuncType({ instanceType: this.typeHelper.getCType(n) ?? undefined })
         }));
         addEquality(isThisKeyword, n => n, type(n => FuncType.getInstanceType(this.typeHelper, findParentFunction(n))));
 
@@ -321,9 +328,10 @@ export class TypeResolver {
         addEquality(isCallArgument, n => n, type(n => {
             if (isLiteral(n))
                 return null;
-            if (isMaybeStandardCall(n.parent.parent)) {
-                const argIndex = n.parent.parent.argumentList.elements.indexOf(n);
-                let argType = this.standardCallHelper.getArgumentTypes(n.parent.parent)[argIndex];
+            const call = n.parent?.parent;
+            if (isMaybeStandardCall(call)) {
+                const argIndex = call.argumentList.elements.indexOf(n);
+                let argType = this.standardCallHelper.getArgumentTypes(call)[argIndex];
                 let type = this.typeHelper.getCType(n);
                 let result = this.typeMerger.mergeTypes(type, argType);
                 if (!result.replaced)
@@ -338,7 +346,9 @@ export class TypeResolver {
         addEquality(isFunction, n => n, n => n.name);
         addEquality(isFunction, n => n, type(n => new FuncType({ parameterTypes: n.formalParameterList.formalParameters.map(p => this.typeHelper.getCType(p)) })));
         addEquality(isParameter, n => n, type(param => {
-            const func = <kataw.FunctionDeclaration | kataw.FunctionExpression>param.parent.parent;
+            const func = param.parent?.parent;
+            if (!isFunction(func))
+                return null;
             const paramIndex = func.formalParameterList.formalParameters.indexOf(param);
             const type = this.typeHelper.getCType(func);
             return type instanceof FuncType ? type.parameterTypes[paramIndex] : null
@@ -352,7 +362,7 @@ export class TypeResolver {
                 const fType = this.typeHelper.getCType(f) as FuncType;
                 if (fType && fType.needsClosureStruct && fType.closureParams) {
                     for (const p of fType.closureParams) {
-                        const decl = this.typeHelper.getDeclaration(p.node);
+                        const decl = this.typeHelper.getDeclaration(p.node)!;
                         scopePropDefs[p.node.text] = { type: this.typeHelper.getCType(p.node) || PointerVarType, pos: decl.start };
                         if (findParentFunction(decl) === node)
                             this.typeHelper.registerScopeVariable(decl);
@@ -428,7 +438,10 @@ export class TypeResolver {
         addEquality(isForInWithSimpleInitializer, n => getVarDeclFromSimpleInitializer(n.initializer), type(StringVarType));
         addEquality(isForInStatement, n => n.expression, type(_ => new DictType(PointerVarType)));
         addEquality(isReturnStatement, n => n.expression, type(n => FuncType.getReturnType(this.typeHelper, findParentFunction(n))));
-        addEquality(isReturnStatement, n => findParentFunction(n), type(n => this.typeHelper.getCType(n.expression) ? new FuncType({ returnType: this.typeHelper.getCType(n.expression) }) : null));
+        addEquality(isReturnStatement, n => findParentFunction(n), type(n => {
+            const returnType = this.typeHelper.getCType(n.expression);
+            return returnType ? new FuncType({ returnType }) : null;
+        }));
         addEquality(isCaseClause, n => n.expression, n => (<kataw.SwitchStatement>(<kataw.CaseBlock>n.parent).parent).expression);
         addEquality(isCatchClause, n => n.catchParameter, type(StringVarType));
 
@@ -461,11 +474,11 @@ export class TypeResolver {
                     console.error("globalSymbolsWithResolvers have a symbol without resolver!", symbol);
                     continue;
                 }
-                const returnType = symbol.resolver.returnType(this.typeHelper, ref.parent);
+                const returnType = symbol.resolver.returnType(this.typeHelper, ref.parent as kataw.CallExpression);
                 this.setNodeType(ref.parent, returnType);
                 this.setNodeType(ref, returnType);
-                if (ref.parent.argumentList.elements.length > 0 && symbol.resolver.argumentTypes) {
-                    const argTypes = symbol.resolver.argumentTypes(this.typeHelper, ref.parent);
+                if (ref.parent.argumentList && ref.parent.argumentList.elements.length > 0 && symbol.resolver.argumentTypes) {
+                    const argTypes = symbol.resolver.argumentTypes(this.typeHelper, ref.parent as kataw.CallExpression);
                     for (let i = 0; i < ref.parent.argumentList.elements.length; i++)
                         this.setNodeType(ref.parent.argumentList.elements[i], argTypes[i]);
                 }
@@ -529,7 +542,7 @@ export class TypeResolver {
 
     }
 
-    public setNodeType(n: kataw.SyntaxNode, t: CType) {
+    public setNodeType(n: kataw.SyntaxNode | null | undefined, t: CType | null | undefined) {
         if (n && t) {
             const key = n.id;
             if (!this.typeOfNodeDict[key]) {
@@ -564,7 +577,7 @@ export class TypeResolver {
         if (!typeToKeep) {
             const removedMembers = this.typeGroupMembers.get(typeToRemove)!;
             for (const id of removedMembers)
-                this.typeOfNodeDict[id] = undefined;
+                this.typeOfNodeDict[id] = undefined!;
             this.typeGroupMembers.delete(typeToRemove);
             return;
         }

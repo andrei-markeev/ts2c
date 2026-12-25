@@ -118,7 +118,7 @@ export class FuncType {
 
     public returnType: CType;
     public returnTypeIsCircular: boolean;
-    public parameterTypes: CType[];
+    public parameterTypes: (CType | null)[];
     public instanceType: CType | null;
     public closureParams: { assigned: boolean, node: kataw.Identifier, refs: kataw.Identifier[] }[];
     public needsClosureStruct: boolean;
@@ -135,7 +135,7 @@ export class FuncType {
 
         return retType.replace("{var}", "(*{var}") + ")" + "("
             + this.parameterTypes
-                .map(t => getTypeText(t).replace(/ \{var\}/, "").replace(/^static /, ""))
+                .map(t => getTypeText(t!).replace(/ \{var\}/, "").replace(/^static /, ""))
                 .concat(this.closureParams.length ? ['struct ' + this.structName + ' *'] : [])
                 .join(', ')
             + ")";
@@ -152,13 +152,13 @@ export class FuncType {
 
         return retType.replace("{var}", "(*{var}") + "("
             + this.parameterTypes
-                .map(t => getTypeText(t).replace(/ \{var\}/, "").replace(/^static /, ""))
+                .map(t => getTypeText(t!).replace(/ \{var\}/, "").replace(/^static /, ""))
                 .concat(this.closureParams.length ? ['struct ' + this.structName + ' *'] : [])
                 .join(', ')
             + "))";
     }
     public getBodyText() {
-        const paramTypes: CType[] = this.parameterTypes.slice();
+        const paramTypes = this.parameterTypes.slice();
         if (this.instanceType)
             paramTypes.unshift(this.instanceType);
         const retTypeText = this.returnTypeIsCircular ? PointerVarType : getTypeBodyText(this.returnType);
@@ -177,7 +177,7 @@ export class FuncType {
         data: {
             returnType?: CType,
             returnTypeIsCircular?: boolean,
-            parameterTypes?: CType[],
+            parameterTypes?: (CType | null)[],
             /** type of `new function()` */
             instanceType?: CType,
             /** this is used when we can manage without creating context variable */

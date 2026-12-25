@@ -81,10 +81,10 @@ export class AssignmentHelper {
 )
 export class CAssignment extends CTemplateBase {
     public isObjLiteralAssignment: boolean = false;
-    public objInitializers: CAssignment[];
+    public objInitializers: (CAssignment | string)[] | undefined;
     public isArrayLiteralAssignment: boolean = false;
-    public arrayLiteralSize: number;
-    public arrInitializers: CAssignment[];
+    public arrayLiteralSize: number = 0;
+    public arrInitializers: CAssignment[] | undefined;
     public isDynamicArray: boolean = false;
     public isStaticArray: boolean = false;
     public isStruct: boolean = false;
@@ -92,10 +92,10 @@ export class CAssignment extends CTemplateBase {
     public isNewExpression: boolean = false;
     public isUniversalVar: boolean = false;
     public assignmentRemoved: boolean = false;
-    public expression: CExpression;
+    public expression: CExpression | undefined;
     public nodeText: string;
     public CR: string;
-    constructor(scope: IScope, public accessor: CElementAccess | CSimpleElementAccess | string, public argumentExpression: CExpression, type: CType, right: kataw.SyntaxNode, inline: boolean = false) {
+    constructor(scope: IScope, public accessor: CElementAccess | CSimpleElementAccess | string, public argumentExpression: CExpression | null | undefined, type: CType, right: kataw.SyntaxNode, inline: boolean = false) {
         super();
         this.CR = inline ? "" : ";\n";
         this.isNewExpression = right.kind === kataw.SyntaxKind.NewExpression;
@@ -131,8 +131,7 @@ export class CAssignment extends CTemplateBase {
                         propName = p.text;
                         propVal = p;
                     } else {
-                        propName = "/* Unsupported property type */"
-                        propVal = null;
+                        return "/* Unsupported property type */";
                     }
                     return new CAssignment(scope, argAccessor, this.isDict ? '"' + propName + '"' : propName, argType, propVal);
                 });
